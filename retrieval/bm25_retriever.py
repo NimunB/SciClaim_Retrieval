@@ -1,6 +1,6 @@
 # TODO: DOES RTHIS NEED TO BE IN CONFIG: from config import BM25_K1, BM25_B
 
-import json, os
+import json, os, subprocess, sys
 
 def build_bm25_collection(prepared_path: str, collection_path: str):
     """Convert prepared JSONL → Pyserini JsonCollection format."""
@@ -17,19 +17,38 @@ def build_bm25_collection(prepared_path: str, collection_path: str):
 
 def build_bm25_index(collection_dir: str, index_dir: str, threads: int = 2):
     """Build Lucene BM25 index via Pyserini CLI."""
-    os.system(
-        f"python -m pyserini.index.lucene "
-        f"--collection JsonCollection "
-        f"--input {collection_dir} "
-        f"--index {index_dir} "
-        f"--generator DefaultLuceneDocumentGenerator "
-        f"--threads {threads} "
-        f"--storePositions --storeDocvectors --storeRaw"
+    # Use sys.executable so we always call the same Python that's running now
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "pyserini.index.lucene",
+            "--collection", "JsonCollection",
+            "--input", collection_dir,
+            "--index", index_dir,
+            "--generator", "DefaultLuceneDocumentGenerator",
+            "--threads", str(threads),
+            "--storePositions", "--storeDocvectors", "--storeRaw"
+        ],
+        capture_output=True,
+        text=True
     )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"BM25 indexing failed:\n{result.stderr}"
+        )
+    print(result.stdout)
 
 def bm25_retrieve(query: str, index_dir: str, k: int = 100):
     """Return list of {doc_id, score} dicts."""
-    from pyserini.search.lucene import LuceneSearcher
+    try:
+        from pyserini.search.lucene import LuceneSearcher
+    except ImportError:
+        raise ImportError("pyserini not installed. Run: pip install pyserini")
+
+    if not os.path.exists(index_dir):
+        raise FileNotFoundError(
+            f"BM25 index not found at {index_dir}. Run pipeline to build it first."
+        )
+
     searcher = LuceneSearcher(index_dir)
     hits = searcher.search(query, k=k)
     return [{"doc_id": h.docid, "score": float(h.score)} for h in hits]
