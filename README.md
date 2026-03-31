@@ -17,7 +17,8 @@ sudo apt-get install openjdk-21-jdk
 pip install -r requirements.txt
 
 ## 4. Run
-python pipeline.py
+python [YOUR PIPELINE NAME].py
+- currently we have retrieval with BM25 working with:pipeline_bm25_retrieval.py
 
 ## 5. After things are submitted and you want to uninstall Java 21, do this:
 ### Mac
@@ -29,7 +30,31 @@ sudo apt-get autoremove -y   # cleans up leftover dependencies
 Control Panel → Programs → Uninstall a Program → find Java 21 → Uninstall
 
 
-
 # Notes:
-- When we submit, we will need to delete the all the stuff in data
-    - build installing scifact into the code if not already installed. and test before submission
+- When we submit, we need to delete the contents of the data folder (but keep the folder itself) due to memory limits, and the fact our code will download it if it is missing
+
+# Next Steps:
+A) Dense Retrieval Indexing Done (store things in data folder)
+B) Dense Retrieval Pipeline working (make a new one called pipeline_dense_retrieval)
+C) Hybrid Retrieval Pipeline working (make a new one called pipeline_hybrid_retrieval)
+   - Depends on Dense working
+D) Cross-encoder reranker working -> in /reranking 
+   - Use BM25 retrieval if dense/hybrid not done (no dependencies on others' work)
+   - Do work in a new pipeline file
+E) Query Preprocessing
+   - Can test with BM25 retrieval (no dependencies on others' work)
+   - Do work in a new pipeline file
+F) Generation working -> in /generation
+   - Can test with BM25 retrieval (no dependencies on others' work)
+   - Do work in a new pipeline file
+G) Evaluation for Retrieval
+H) Evaluation for Reranking
+I) Evaluation for End-to-End
+J) Retrieval Experiments
+   - How BM25 compares to Dense compares to hybrid
+   - Different kinds of dense (SciBERT, RoBERTa, look at the report for what we said)
+   - Get metrics for just retrieval and end-to-end
+K) Reranking Experiments
+   - See what we said in the report for what we would compare
+   - Get metrics for just retrieval and end-to-end
+I) Based on experiments, make 1 final pipeline
