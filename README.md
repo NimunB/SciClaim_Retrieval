@@ -51,9 +51,11 @@ python [YOUR PIPELINE NAME].py
 ## Next Steps
 
 - **A)** Dense Retrieval Indexing Done (store things in data folder).
-- **B)** Dense Retrieval Pipeline working (make a new one called `pipeline_dense_retrieval`).
+- **B)** Dense Retrieval Pipeline working (make a new one called `pipeline_dense_retrieval`). 
+   - Code in `/retrieval/dense_retriever.py`.
 - **C)** Hybrid Retrieval Pipeline working (make a new one called `pipeline_hybrid_retrieval`).
   - Depends on Dense working.
+  - Code in in `/retrieval/hybrid.py`.
 - **D)** Cross-encoder reranker working → in `/reranking`.
   - Use BM25 retrieval if dense/hybrid not done (no dependencies on others' work).
   - Do work in a new pipeline file.
