@@ -51,11 +51,14 @@ python [YOUR PIPELINE NAME].py
 ## Next Steps
 
 - **A)** Dense Retrieval Indexing Done (store things in data folder).
+  - Use Paras's Colab for dense indexing: https://colab.research.google.com/drive/1mgp6HFLu14Ed6lHMcNwXeaioZ1xlxad1?usp=sharing#scrollTo=YRUP1MQBUduW
 - **B)** Dense Retrieval Pipeline working (make a new one called `pipeline_dense_retrieval`). 
-   - Code in `/retrieval/dense_retriever.py`.
+  - Code in `/retrieval/dense_retriever.py`.
+  - Use Paras's Colab for dense retrieval: https://colab.research.google.com/drive/1mgp6HFLu14Ed6lHMcNwXeaioZ1xlxad1?usp=sharing#scrollTo=YRUP1MQBUduW
 - **C)** Hybrid Retrieval Pipeline working (make a new one called `pipeline_hybrid_retrieval`).
   - Depends on Dense working.
   - Code in in `/retrieval/hybrid.py`.
+  - Use Paras's Colab for hybrid retrieval: https://colab.research.google.com/drive/1mgp6HFLu14Ed6lHMcNwXeaioZ1xlxad1?usp=sharing#scrollTo=YRUP1MQBUduW
 - **D)** Cross-encoder reranker working → in `/reranking`.
   - Use BM25 retrieval if dense/hybrid not done (no dependencies on others' work).
   - Do work in a new pipeline file.
