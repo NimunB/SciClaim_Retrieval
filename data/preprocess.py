@@ -1,5 +1,24 @@
 import os
 import re, json
+import subprocess, zipfile
+
+from config import (
+    SCIFACT_DIR, SCIFACT_URL,
+)
+
+# Ensuring SciFact is downloaded and unzipped, with error handling for common issues.
+def download_scifact():
+    zip_path = os.path.join(os.path.dirname(SCIFACT_DIR), "scifact.zip")
+    
+    print(f"Downloading SciFact from {SCIFACT_URL}...")
+    subprocess.run(["wget", "-q", "-O", zip_path, SCIFACT_URL], check=True)
+    
+    print("Unzipping...")
+    with zipfile.ZipFile(zip_path, "r") as z:
+        z.extractall(os.path.dirname(SCIFACT_DIR))
+    
+    os.remove(zip_path)  # clean up the zip
+    print("Done.")
 
 # Construct a unified document representation by combining the title and abstract.
 def build_full_text(title: str, text: str) -> str:

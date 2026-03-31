@@ -1,11 +1,24 @@
 import os, sys
 from config import (
-    CORPUS_PATH, PROCESSED_DATA_PATH, BM25_INDEX_DIR, BM25_COLLECTION_DIR, BM25_COLLECTION_FILE
+    CORPUS_PATH, PROCESSED_DATA_PATH, BM25_INDEX_DIR, BM25_COLLECTION_DIR, BM25_COLLECTION_FILE,
+    SCIFACT_URL, SCIFACT_DIR
 )
-from data.preprocess import preprocess_corpus
-from retrieval.bm25_retriever import build_bm25_collection, build_bm25_index
+from data.preprocess import preprocess_corpus, download_scifact
+from retrieval.bm25_retriever import build_bm25_collection, build_bm25_index, bm25_retrieve
 
-def run_pipeline(query: str = "lalala"):
+def run_pipeline(query: str):
+    # Step 0 — ensure SciFact is downloaded
+    if not os.path.exists(CORPUS_PATH):
+        print(f"Corpus not found at {CORPUS_PATH}.")
+        try:
+            download_scifact()
+        except Exception as e:
+            print(f"\n[ERROR] Could not download SciFact: {e}")
+            print("Download manually from:")
+            print(f"  {SCIFACT_URL}")
+            print(f"and unzip into: {os.path.dirname(SCIFACT_DIR)}")
+            sys.exit(1)
+
     # Step 1 — preprocess
     if not os.path.exists(PROCESSED_DATA_PATH):
         print(f"[1/3] Preprocessing corpus...")
@@ -22,7 +35,7 @@ def run_pipeline(query: str = "lalala"):
     else:
         print("[2/3] BM25 collection already exists, skipping.")
 
-    # Step 3 — build index
+    # Step 3 — build BM25 index
     if not os.path.exists(BM25_INDEX_DIR):
         print("[3/3] Building BM25 index (this takes ~10s)...")
         try:
@@ -37,12 +50,14 @@ def run_pipeline(query: str = "lalala"):
             sys.exit(1)
     else:
         print("[3/3] BM25 index already exists, skipping.")
-
-    return PROCESSED_DATA_PATH
+    
+    # Step 4 — retrieve (for testing)
+    print(f"\nRunning query: '{query}'")
+    results = bm25_retrieve(query, BM25_INDEX_DIR, k=20)
+    return results
 
 if __name__ == "__main__":
-    # results = run_pipeline("Effect of vitamin D on COVID-19")
-    # for r in results:
-    #     print(f"[{r['score']:.4f}] {r['doc_id']}  {r.get('title', '')[:80]}")
-    path = run_pipeline()
-    print(f"Processed file saved at: {path}")
+    results = run_pipeline("vitamin D colorectal cancer")
+    for i, r in enumerate(results, 1):
+        print(f"Rank {i} | docid={r['doc_id']} | score={r['score']:.4f}")
+        print(f"Snippet: {r['snippet']}...\n")

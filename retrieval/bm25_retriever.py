@@ -37,7 +37,7 @@ def build_bm25_index(collection_dir: str, index_dir: str, threads: int = 2):
         )
     print(result.stdout)
 
-def bm25_retrieve(query: str, index_dir: str, k: int = 100):
+def bm25_retrieve(query: str, index_dir: str, k: int = 50, snippet_len: int = 220):
     """Return list of {doc_id, score} dicts."""
     try:
         from pyserini.search.lucene import LuceneSearcher
@@ -51,4 +51,12 @@ def bm25_retrieve(query: str, index_dir: str, k: int = 100):
 
     searcher = LuceneSearcher(index_dir)
     hits = searcher.search(query, k=k)
-    return [{"doc_id": h.docid, "score": float(h.score)} for h in hits]
+    results = []
+    for h in hits:
+        raw = json.loads(searcher.doc(h.docid).raw())
+        results.append({
+            "doc_id":  h.docid,
+            "score":   float(h.score),
+            "snippet": raw.get("contents", "")[:snippet_len]
+        })
+    return results

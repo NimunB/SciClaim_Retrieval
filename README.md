@@ -33,4 +33,3 @@ Control Panel → Programs → Uninstall a Program → find Java 21 → Uninstal
 # Notes:
 - When we submit, we will need to delete the all the stuff in data
     - build installing scifact into the code if not already installed. and test before submission
-    
