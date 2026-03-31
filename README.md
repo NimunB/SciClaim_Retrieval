@@ -32,6 +32,9 @@ Control Panel → Programs → Uninstall a Program → find Java 21 → Uninstal
 
 # Notes:
 - When we submit, we need to delete the contents of the data folder (but keep the folder itself) due to memory limits, and the fact our code will download it if it is missing
+- Each time you want to run pipelines, you need to activate the venv:
+   -For Mac/Linux: source venv/bin/activate
+   -For Windows: venv\Scripts\activate
 
 # Next Steps:
 A) Dense Retrieval Indexing Done (store things in data folder)
