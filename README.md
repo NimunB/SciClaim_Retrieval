@@ -41,7 +41,7 @@ C) Hybrid Retrieval Pipeline working (make a new one called pipeline_hybrid_retr
 D) Cross-encoder reranker working -> in /reranking 
    - Use BM25 retrieval if dense/hybrid not done (no dependencies on others' work)
    - Do work in a new pipeline file
-E) Query Preprocessing
+E) Query Preprocessing -> in /query/reformulator
    - Can test with BM25 retrieval (no dependencies on others' work)
    - Do work in a new pipeline file
 F) Generation working -> in /generation
@@ -58,3 +58,7 @@ K) Reranking Experiments
    - See what we said in the report for what we would compare
    - Get metrics for just retrieval and end-to-end
 I) Based on experiments, make 1 final pipeline
+
+As we add functionality, we would need to update our requirements.txt for which transformers model we need, etc.
+ALL external dependencies we need to download go here. Paras and Laman were seeing some issues with transformers versions,
+so we need to touch base about which one works.
