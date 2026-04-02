@@ -3,13 +3,13 @@ pyserini==1.2.0
 faiss-cpu>=1.9.0
 
 # # Embeddings / transformers
-# sentence-transformers==
-# transformers==
-# torch==
+sentence-transformers==5.3.0
+transformers==5.2.0
+torch==2.9.1
 
 # # Data
-# datasets==
-# numpy==
+datasets==3.6.0
+numpy==2.4.4
 
 # Utilities
 tqdm

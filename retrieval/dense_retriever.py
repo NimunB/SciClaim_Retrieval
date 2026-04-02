@@ -1,45 +1,173 @@
-import json, numpy as np
+import json
+import os
+import pickle
+from typing import List, Dict
 
-def load_dense_texts(prepared_path: str):
-    """Returns (doc_ids, dense_texts) lists in corpus order."""
-    doc_ids, dense_texts = [], []
+import faiss
+import numpy as np
+from sentence_transformers import SentenceTransformer
+
+
+def load_dense_model(model_name: str = "sentence-transformers/all-MiniLM-L6-v2"):
+    """
+    Load the dense encoder used in the notebook.
+    """
+    model = SentenceTransformer(model_name)
+    return model
+
+
+def load_dense_corpus(prepared_path: str):
+    """
+    Load doc_ids and dense_text from the prepared SciFact file.
+    Matches the notebook logic exactly.
+    """
+    doc_ids = []
+    dense_texts = []
+
     with open(prepared_path, "r", encoding="utf-8") as f:
         for line in f:
             d = json.loads(line)
             doc_ids.append(d["doc_id"])
             dense_texts.append(d["dense_text"])
+
     return doc_ids, dense_texts
 
-def build_faiss_index(embeddings):
-    """Build a cosine-similarity FAISS index from L2-normalized embeddings."""
-    import faiss
+
+def build_dense_index(
+    prepared_path: str,
+    index_path: str,
+    doc_ids_path: str,
+    model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
+    batch_size: int = 64
+):
+    """
+    Build FAISS dense index from the prepared corpus.
+    This follows the notebook:
+      - load dense_text
+      - encode with normalize_embeddings=True
+      - build IndexFlatIP
+      - save index + doc_ids mapping
+    """
+    print("[dense] Loading prepared corpus...")
+    doc_ids, dense_texts = load_dense_corpus(prepared_path)
+
+    print(f"[dense] Loaded docs: {len(doc_ids)}")
+    if not doc_ids:
+        raise ValueError("No documents found in prepared corpus.")
+
+    print("[dense] Loading sentence-transformer model...")
+    model = load_dense_model(model_name)
+
+    print("[dense] Encoding corpus...")
+    embeddings = model.encode(
+        dense_texts,
+        batch_size=batch_size,
+        show_progress_bar=True,
+        convert_to_numpy=True,
+        normalize_embeddings=True
+    )
+
+    embeddings = np.asarray(embeddings, dtype=np.float32)
+
+    print("[dense] Building FAISS index...")
     dim = embeddings.shape[1]
     index = faiss.IndexFlatIP(dim)
     index.add(embeddings)
-    print(f"FAISS index: {index.ntotal} vectors, dim={dim}")
-    return index
 
-def encode_corpus(dense_texts, model_name="sentence-transformers/all-MiniLM-L6-v2", batch_size=64):
-    from sentence_transformers import SentenceTransformer
-    model = SentenceTransformer(model_name)
-    embeddings = model.encode(
-        dense_texts, batch_size=batch_size,
-        show_progress_bar=True, convert_to_numpy=True,
-        normalize_embeddings=True
+    os.makedirs(os.path.dirname(index_path), exist_ok=True)
+
+    print(f"[dense] Saving FAISS index to: {index_path}")
+    faiss.write_index(index, index_path)
+
+    print(f"[dense] Saving doc_id mapping to: {doc_ids_path}")
+    with open(doc_ids_path, "wb") as f:
+        pickle.dump(doc_ids, f)
+
+    print("[dense] Done.")
+    print(f"[dense] Total vectors in index: {index.ntotal}")
+
+
+def load_dense_index(index_path: str, doc_ids_path: str):
+    """
+    Load FAISS index + position->doc_id mapping.
+    """
+    if not os.path.exists(index_path):
+        raise FileNotFoundError(f"Dense index not found: {index_path}")
+
+    if not os.path.exists(doc_ids_path):
+        raise FileNotFoundError(f"Dense doc_ids mapping not found: {doc_ids_path}")
+
+    index = faiss.read_index(index_path)
+
+    with open(doc_ids_path, "rb") as f:
+        doc_ids = pickle.load(f)
+
+    return index, doc_ids
+
+
+def build_doc_lookup(prepared_path: str):
+    """
+    Build lookup dict so retrieval results can return title/snippet.
+    """
+    doc_lookup = {}
+
+    with open(prepared_path, "r", encoding="utf-8") as f:
+        for line in f:
+            d = json.loads(line)
+            doc_lookup[d["doc_id"]] = {
+                "title": d.get("title", ""),
+                "snippet": d.get("raw_text", "")
+            }
+
+    return doc_lookup
+
+
+def dense_retrieve(
+    query: str,
+    index_path: str,
+    doc_ids_path: str,
+    prepared_path: str,
+    model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
+    k: int = 20
+) -> List[Dict]:
+    """
+    Dense retrieval exactly in the spirit of the notebook:
+      - encode query with normalize_embeddings=True
+      - FAISS search
+      - map indices back to doc_ids
+    """
+    print("[dense] Loading index...")
+    index, doc_ids = load_dense_index(index_path, doc_ids_path)
+
+    print("[dense] Loading model...")
+    model = load_dense_model(model_name)
+
+    print("[dense] Encoding query...")
+    q_emb = model.encode(
+        [query],
+        normalize_embeddings=True,
+        convert_to_numpy=True
     )
-    return model, embeddings
+    q_emb = np.asarray(q_emb, dtype=np.float32)
 
-def dense_retrieve(query: str, model, index, doc_ids, k: int = 100):
-    """Return list of {doc_id, score} dicts."""
-    q_emb = model.encode([query], normalize_embeddings=True, convert_to_numpy=True)
+    print("[dense] Searching...")
     scores, idxs = index.search(q_emb, k)
-    return [{"doc_id": doc_ids[i], "score": float(s)} for s, i in zip(scores[0], idxs[0])]
 
-def dense_search_dict(query: str, model, index, doc_ids, k: int = 20) -> dict:
-    """Return dense results as {doc_id: score} — ready for fusion."""
-    q_emb = model.encode([query], normalize_embeddings=True, convert_to_numpy=True)
-    scores, idxs = index.search(q_emb, k)
-    # handle both 1D and 2D FAISS output
-    scores = scores[0] if len(scores.shape) == 2 else scores
-    idxs   = idxs[0]   if len(idxs.shape) == 2   else idxs
-    return {str(doc_ids[i]): float(s) for s, i in zip(scores, idxs)}
+    doc_lookup = build_doc_lookup(prepared_path)
+
+    results = []
+    for score, idx in zip(scores[0], idxs[0]):
+        if idx == -1:
+            continue
+
+        doc_id = doc_ids[idx]
+        meta = doc_lookup.get(doc_id, {})
+
+        results.append({
+            "doc_id": doc_id,
+            "score": float(score),
+            "title": meta.get("title", ""),
+            "snippet": meta.get("snippet", "")[:300]
+        })
+
+    return results
