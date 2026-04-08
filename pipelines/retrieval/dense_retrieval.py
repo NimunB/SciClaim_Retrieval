@@ -130,7 +130,13 @@ if __name__ == "__main__":
                 model_name=DENSE_MODEL_NAME,
                 k=20,
             )
-            metrics = evaluate_retrieval_results(results, query_id=query_id, split=split, verbose=False)
+            metrics = evaluate_retrieval_results(
+                results,
+                query_id=query_id,
+                split=split,
+                pipelineStage="retrieval",
+                verbose=False,
+            )
             all_metrics.append(metrics)
 
         if all_metrics:

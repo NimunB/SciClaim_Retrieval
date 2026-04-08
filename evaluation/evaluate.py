@@ -63,7 +63,8 @@ def evaluate_retrieval_results(
     results: Iterable[Dict],
     query_id: Optional[str] = None,
     split: str = "test",
-    k_values: Sequence[int] = (1, 3, 5),
+    pipelineStage: str = "retrieval",
+    k_values: Optional[Sequence[int]] = None,
     verbose: bool = True,
 ) -> Dict[str, float]:
     """
@@ -74,11 +75,26 @@ def evaluate_retrieval_results(
         query_id: SciFact query ID to evaluate against. If None, reads
             SCIFACT_EVAL_QUERY_ID from environment or defaults to "4".
         split: Which qrels split to use ("train" or "test").
-        k_values: Cutoffs for Recall@k and nDCG@k.
+        pipelineStage: Evaluation stage selector.
+            - "retrieval": use k in (1, 3, 5), matching top-20 retrieval output.
+            - "reranking": use k in (1, 2, 3), matching top-3 reranking output.
+        k_values: Optional explicit cutoffs for Recall@k and nDCG@k.
+            If provided, these override pipelineStage defaults.
 
     Returns:
         Dict containing Recall@k and nDCG@k metrics.
     """
+    # Stage-aware defaults ensure we evaluate each pipeline at realistic cutoffs.
+    if k_values is None:
+        if pipelineStage == "retrieval":
+            k_values = (1, 3, 5)
+        elif pipelineStage == "reranking":
+            k_values = (1, 2, 3)
+        else:
+            raise ValueError(
+                "pipelineStage must be either 'retrieval' or 'reranking'"
+            )
+
     resolved_query_id = str(query_id or os.getenv("SCIFACT_EVAL_QUERY_ID", "4"))
     ranked_doc_ids: List[str] = [str(r["doc_id"]) for r in results if "doc_id" in r]
 

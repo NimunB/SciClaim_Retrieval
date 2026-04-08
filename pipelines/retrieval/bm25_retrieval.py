@@ -109,7 +109,13 @@ if __name__ == "__main__":
 
             print(f"Processing query {index}/{total_queries}: query_id={query_id}")
             results = bm25_retrieve(query, BM25_INDEX_DIR, k=20)
-            metrics = evaluate_retrieval_results(results, query_id=query_id, split=split, verbose=False)
+            metrics = evaluate_retrieval_results(
+                results,
+                query_id=query_id,
+                split=split,
+                pipelineStage="retrieval",
+                verbose=False,
+            )
             all_metrics.append(metrics)
 
         if all_metrics:

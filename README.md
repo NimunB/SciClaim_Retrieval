@@ -73,8 +73,12 @@ All retrieval pipelines support two run modes in their main block:
 
 ### Evaluation Metrics
 
-- Recall@1, Recall@3, Recall@5
-- nDCG@1, nDCG@3, nDCG@5
+- Retrieval evaluates Recall and nDCG at @1, @3, @5.
+- Why: retrieval pipelines return top 20 documents per query, so @5 is still a meaningful early-precision cutoff.
+
+### Retrieval Output Size
+
+- For each query, BM25/Dense/Hybrid retrieval returns top 20 candidate documents.
 
 ### Results
 
@@ -119,6 +123,16 @@ Hybrid outperforms BM25, and BM25 outperforms Dense across all reported retrieva
 ### Pipelines
 
 - reranking/reranker.py
+
+### Evaluation Metrics
+
+- Recall@1, Recall@2, Recall@3
+- nDCG@1, nDCG@2, nDCG@3
+- Why this is different from retrieval: reranking is a second-stage precision step on a short list, so @5 is not appropriate when only top 3 are produced.
+
+### Output Size
+
+- For each query, reranking returns top 3 documents.
 
 - Results pending.
 
