@@ -72,7 +72,7 @@ All retrieval pipelines support two run modes in their main block:
 	- Dense transformer model: sentence-transformers/all-MiniLM-L6-v2
 - pipelines/retrieval/hybrid_retrieval.py
 	- Fusion weight alpha = 0.5: final_score = alpha * bm25_norm + (1 - alpha) * dense_norm.
-		With alpha = 0.5, this is an equal-weight average of normalized BM25 and normalized dense scores.
+	- With alpha = 0.5, this is an equal-weight average of normalized BM25 and normalized dense scores.
 
 ### Evaluation Metrics
 
