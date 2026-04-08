@@ -100,12 +100,6 @@ xychart-beta
 	line "Hybrid" [0.5757, 0.7299, 0.7787]
 ```
 
-Legend (series order / color):
-
-- Dense: first line (blue)
-- BM25: second line (orange)
-- Hybrid: third line (light purple)
-
 Graph 2 (nDCG across retrieval methods):
 
 ```mermaid
@@ -117,12 +111,6 @@ xychart-beta
 	line "BM25" [0.5533, 0.6432, 0.6573]
 	line "Hybrid" [0.5967, 0.6783, 0.6987]
 ```
-
-Legend (series order / color):
-
-- Dense: first line (blue)
-- BM25: second line (orange)
-- Hybrid: third line (light purple)
 
 Hybrid outperforms BM25, and BM25 outperforms Dense across all reported retrieval metrics.
 
