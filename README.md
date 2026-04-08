@@ -91,36 +91,48 @@ For retrieval evaluation, we report:
 
 Single-query evaluation is implemented in evaluation/evaluate.py.
 
-## Retrieval Results (Test Set)
+## Results
 
-These are the macro-averages currently recorded at the end of each retrieval pipeline file.
+### Retrieval
 
-### BM25 (300 test queries)
+Test set size: 300 queries.
 
-- Recall@1: 0.5371
-- nDCG@1: 0.5533
-- Recall@3: 0.7059
-- nDCG@3: 0.6432
-- Recall@5: 0.7426
-- nDCG@5: 0.6573
+#### Chart (Metric Table)
 
-### Dense (300 test queries)
+| Model  | Recall@1 | Recall@3 | Recall@5 | nDCG@1 | nDCG@3 | nDCG@5 |
+|--------|----------|----------|----------|--------|--------|--------|
+| Dense  | 0.4890   | 0.6587   | 0.7313   | 0.5100 | 0.5993 | 0.6298 |
+| BM25   | 0.5371   | 0.7059   | 0.7426   | 0.5533 | 0.6432 | 0.6573 |
+| Hybrid | 0.5757   | 0.7299   | 0.7787   | 0.5967 | 0.6783 | 0.6987 |
 
-- Recall@1: 0.4890
-- nDCG@1: 0.5100
-- Recall@3: 0.6587
-- nDCG@3: 0.5993
-- Recall@5: 0.7313
-- nDCG@5: 0.6298
+#### Graph (nDCG Across Cutoffs)
 
-### Hybrid (300 test queries)
+```mermaid
+xychart-beta
+	title "nDCG Comparison Across Retrieval Methods"
+	x-axis ["@1", "@3", "@5"]
+	y-axis "nDCG" 0.0 --> 0.75
+	line "Dense" [0.5100, 0.5993, 0.6298]
+	line "BM25" [0.5533, 0.6432, 0.6573]
+	line "Hybrid" [0.5967, 0.6783, 0.6987]
+```
 
-- Recall@1: 0.5757
-- nDCG@1: 0.5967
-- Recall@3: 0.7299
-- nDCG@3: 0.6783
-- Recall@5: 0.7787
-- nDCG@5: 0.6987
+Observation: Hybrid beats BM25, and BM25 beats Dense on every reported retrieval metric.
+
+### Retrieval With Rewriting
+
+- Status: not yet populated in README.
+- Add macro-averages here once rewriting experiments are finalized.
+
+### Reranking
+
+- Status: not yet populated in README.
+- Add reranking metrics (for example Recall@k / nDCG@k / MRR) here once finalized.
+
+### Generation
+
+- Status: not yet populated in README.
+- Add end-to-end generation metrics (for example exact match, factuality, citation quality) here once finalized.
 
 ## Notes
 
