@@ -130,7 +130,7 @@ Hybrid outperforms BM25, and BM25 outperforms Dense across all reported retrieva
 - nDCG@1, nDCG@2, nDCG@3
 - Why this is different from retrieval: reranking is a second-stage precision step on a short list, so @5 is not appropriate when only top 3 are produced.
 
-### Output Size
+### Reranking Output Size
 
 - For each query, reranking returns top 3 documents.
 
