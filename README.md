@@ -93,9 +93,9 @@ xychart-beta
 	title "Recall Comparison Across Retrieval Methods"
 	x-axis ["@1", "@3", "@5"]
 	y-axis "Score" 0.0 --> 0.85
-	bar "Dense" [0.4890, 0.6587, 0.7313]
-	bar "BM25" [0.5371, 0.7059, 0.7426]
-	bar "Hybrid" [0.5757, 0.7299, 0.7787]
+	line "Dense" [0.4890, 0.6587, 0.7313]
+	line "BM25" [0.5371, 0.7059, 0.7426]
+	line "Hybrid" [0.5757, 0.7299, 0.7787]
 ```
 
 Graph 2 (nDCG across retrieval methods):
@@ -105,9 +105,9 @@ xychart-beta
 	title "nDCG Comparison Across Retrieval Methods"
 	x-axis ["@1", "@3", "@5"]
 	y-axis "Score" 0.0 --> 0.75
-	bar "Dense" [0.5100, 0.5993, 0.6298]
-	bar "BM25" [0.5533, 0.6432, 0.6573]
-	bar "Hybrid" [0.5967, 0.6783, 0.6987]
+	line "Dense" [0.5100, 0.5993, 0.6298]
+	line "BM25" [0.5533, 0.6432, 0.6573]
+	line "Hybrid" [0.5967, 0.6783, 0.6987]
 ```
 
 Hybrid outperforms BM25, and BM25 outperforms Dense across all reported retrieval metrics.
