@@ -155,8 +155,12 @@ Hybrid outperforms BM25, and BM25 outperforms Dense across all reported retrieva
 ## Notes
 
 - The code automatically downloads SciFact data when missing.
-- Before submission, remove large generated files inside data if needed for size limits.
+- When we submit, we need to delete the contents of the data folder (but keep the folder itself) due to memory limits, and the fact our code will download it if it is missing.
 - Always activate your virtual environment before running pipelines.
+- Install dependencies each time you pull:
+```bash
+pip install -r requirements.txt
+```
 
 ## Cleanup
 
