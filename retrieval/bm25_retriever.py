@@ -1,5 +1,3 @@
-# TODO: DOES RTHIS NEED TO BE IN CONFIG: from config import BM25_K1, BM25_B
-
 import json, os, subprocess, sys
 
 def build_bm25_collection(prepared_path: str, collection_path: str):

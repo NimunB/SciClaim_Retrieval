@@ -1,104 +1,148 @@
-# SciClaim_Retrieval
+# SciClaim Retrieval
 
-## 1. Install Java (required for Pyserini/Lucene)
+SciFact retrieval system with BM25, dense retrieval, and hybrid retrieval pipelines.
 
-**Mac**
+## Setup
+
+### 1. Install Java (required for Pyserini / Lucene)
+
+Mac:
 
 ```bash
 brew install openjdk@21
 ```
 
-**Ubuntu/Colab**
+Ubuntu / Colab:
 
 ```bash
 sudo apt-get install openjdk-21-jdk
 ```
 
-**Windows**
+Windows:
 
 Download from https://adoptium.net
 
-## 2. Create and activate venv
+### 2. Create and activate virtual environment
 
 ```bash
 python -m venv venv
 ```
 
-- Mac/Linux: `source venv/bin/activate`
-- Windows: `venv\Scripts\activate`
+Mac/Linux:
 
-## 3. Install everything
+```bash
+source venv/bin/activate
+```
+
+Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## 4. Run
+## Retrieval Pipelines
+
+Pipelines are in:
+
+- pipelines/retrieval/bm25_retrieval.py
+- pipelines/retrieval/dense_retrieval.py
+- pipelines/retrieval/hybrid_retrieval.py
+
+Run any pipeline with:
 
 ```bash
-python [YOUR PIPELINE NAME].py
+python pipelines/retrieval/<pipeline_file>.py
 ```
 
-- Currently we have retrieval with BM25 working with: `pipeline_bm25_retrieval.py`
+Example:
+
+```bash
+python pipelines/retrieval/hybrid_retrieval.py
+```
+
+## Two Run Modes (Current Structure)
+
+Each retrieval pipeline supports exactly 2 options in its main block:
+
+1. Custom single query mode
+- Controlled by `run_all_queries = False`
+- Uses hardcoded custom query: `"vitamin D colorectal cancer"`
+- Verbose output (top ranked documents printed)
+
+2. All test queries mode
+- Controlled by `run_all_queries = True`
+- Loads all query IDs from `data/scifact/qrels/test.tsv`
+- Runs retrieval for each test query
+- Quiet per-query evaluation
+- Prints only final macro-average metrics
+
+## Retrieval Evaluation Metrics
+
+For retrieval evaluation, we report:
+
+- Recall@1, Recall@3, Recall@5
+- nDCG@1, nDCG@3, nDCG@5
+
+Single-query evaluation is implemented in evaluation/evaluate.py.
+
+## Retrieval Results (Test Set)
+
+These are the macro-averages currently recorded at the end of each retrieval pipeline file.
+
+### BM25 (300 test queries)
+
+- Recall@1: 0.5371
+- nDCG@1: 0.5533
+- Recall@3: 0.7059
+- nDCG@3: 0.6432
+- Recall@5: 0.7426
+- nDCG@5: 0.6573
+
+### Dense (300 test queries)
+
+- Recall@1: 0.4890
+- nDCG@1: 0.5100
+- Recall@3: 0.6587
+- nDCG@3: 0.5993
+- Recall@5: 0.7313
+- nDCG@5: 0.6298
+
+### Hybrid (300 test queries)
+
+- Recall@1: 0.5757
+- nDCG@1: 0.5967
+- Recall@3: 0.7299
+- nDCG@3: 0.6783
+- Recall@5: 0.7787
+- nDCG@5: 0.6987
 
 ## Notes
 
-- When we submit, we need to delete the contents of the data folder (but keep the folder itself) due to memory limits, and the fact our code will download it if it is missing.
-- Each time you want to run pipelines, you need to activate the venv:
-  - Mac/Linux: `source venv/bin/activate`
-  - Windows: `venv\Scripts\activate`
+- The code automatically downloads SciFact data when missing.
+- Before submission, remove large generated files inside data if needed for size limits.
+- Always activate your virtual environment before running pipelines.
 
-## Next Steps
+## Optional Cleanup: Uninstall Java 21 After Submission
 
-- **A)** Dense Retrieval Indexing Done (store things in data folder).
-  - Use Paras's Colab for dense indexing: https://colab.research.google.com/drive/1mgp6HFLu14Ed6lHMcNwXeaioZ1xlxad1?usp=sharing#scrollTo=YRUP1MQBUduW
-- **B)** Dense Retrieval Pipeline working (make a new one called `pipeline_dense_retrieval`). 
-  - Code in `/retrieval/dense_retriever.py`.
-  - Use Paras's Colab for dense retrieval: https://colab.research.google.com/drive/1mgp6HFLu14Ed6lHMcNwXeaioZ1xlxad1?usp=sharing#scrollTo=YRUP1MQBUduW
-- **C)** Hybrid Retrieval Pipeline working (make a new one called `pipeline_hybrid_retrieval`).
-  - Depends on Dense working.
-  - Code in in `/retrieval/hybrid.py`.
-  - Use Paras's Colab for hybrid retrieval: https://colab.research.google.com/drive/1mgp6HFLu14Ed6lHMcNwXeaioZ1xlxad1?usp=sharing#scrollTo=YRUP1MQBUduW
-- **D)** Cross-encoder reranker working → in `/reranking`.
-  - Use BM25 retrieval if dense/hybrid not done (no dependencies on others' work).
-  - Do work in a new pipeline file.
-- **E)** Query Preprocessing → in `/query/reformulator`.
-  - Can test with BM25 retrieval (no dependencies on others' work).
-  - Do work in a new pipeline file.
-- **F)** Generation working → in `/generation`.
-  - Can test with BM25 retrieval (no dependencies on others' work).
-  - Do work in a new pipeline file.
-- **G)** Evaluation for Retrieval.
-- **H)** Evaluation for Reranking.
-- **I)** Evaluation for End-to-End.
-- **J)** Retrieval Experiments.
-  - How BM25 compares to Dense compares to hybrid.
-  - Different kinds of dense (SciBERT, RoBERTa, look at the report for what we said).
-  - Get metrics for just retrieval and end-to-end.
-- **K)** Reranking Experiments.
-  - See what we said in the report for what we would compare.
-  - Get metrics for just retrieval and end-to-end.
-- **I)** Based on experiments, make 1 final pipeline.
-
-As we add functionality, we would need to update our requirements.txt for which transformers model we need, etc. ALL external dependencies we need to download go here. Paras and Laman were seeing some issues with transformers versions, so we need to touch base about which one works.
-
-## Uninstall Java 21 after submission
-
-Only run these once everything is turned in.
-
-**Mac**
+Mac:
 
 ```bash
 brew uninstall openjdk@21
 ```
 
-**Ubuntu/Colab**
+Ubuntu / Colab:
 
 ```bash
 sudo apt-get remove -y openjdk-21-jdk
-sudo apt-get autoremove -y   # cleans up leftover dependencies
+sudo apt-get autoremove -y
 ```
 
-**Windows**
+Windows:
 
-Control Panel → Programs → Uninstall a Program → find Java 21 → Uninstall
+Control Panel -> Programs -> Uninstall a Program -> Java 21 -> Uninstall
