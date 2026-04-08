@@ -69,6 +69,7 @@ All retrieval pipelines support two run modes in their main block:
 
 - pipelines/retrieval/bm25_retrieval.py
 - pipelines/retrieval/dense_retrieval.py
+	- Dense transformer model: sentence-transformers/all-MiniLM-L6-v2
 - pipelines/retrieval/hybrid_retrieval.py
 
 ### Evaluation Metrics
