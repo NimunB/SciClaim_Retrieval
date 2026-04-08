@@ -1,3 +1,4 @@
+import csv
 import os
 import re, json
 import subprocess, zipfile
@@ -77,3 +78,21 @@ def preprocess_corpus(corpus_path: str, out_path: str):
             out.write(json.dumps(rec, ensure_ascii=False) + "\n")
             count += 1
     print(f"Wrote {count} documents to {out_path}")
+
+
+def load_query_texts(queries_path: str) -> dict:
+    query_texts = {}
+    with open(queries_path, "r", encoding="utf-8") as f:
+        for line in f:
+            row = json.loads(line)
+            query_texts[str(row["_id"])] = row["text"]
+    return query_texts
+
+
+def load_query_ids_from_qrels(qrels_path: str) -> list:
+    query_ids = set()
+    with open(qrels_path, "r", encoding="utf-8") as f:
+        reader = csv.DictReader(f, delimiter="\t")
+        for row in reader:
+            query_ids.add(str(row["query-id"]))
+    return sorted(query_ids, key=int)

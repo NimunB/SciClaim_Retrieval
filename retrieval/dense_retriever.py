@@ -7,12 +7,16 @@ import faiss
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from config import get_device
+
 
 def load_dense_model(model_name: str = "sentence-transformers/all-MiniLM-L6-v2"):
     """
     Load the dense encoder used in the notebook.
     """
-    model = SentenceTransformer(model_name)
+    model = SentenceTransformer(model_name, device=get_device())
     return model
 
 

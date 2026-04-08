@@ -1,5 +1,3 @@
-import json
-import csv
 import os
 import sys
 
@@ -9,7 +7,7 @@ from config import (
     CORPUS_PATH, PROCESSED_DATA_PATH, BM25_INDEX_DIR, BM25_COLLECTION_DIR, BM25_COLLECTION_FILE,
     SCIFACT_URL, SCIFACT_DIR
 )
-from data.preprocess import preprocess_corpus, download_scifact
+from data.preprocess import preprocess_corpus, download_scifact, load_query_texts, load_query_ids_from_qrels
 from retrieval.bm25_retriever import build_bm25_collection, build_bm25_index, bm25_retrieve
 from evaluation.evaluate import evaluate_retrieval_results
 
@@ -61,23 +59,6 @@ def prepare_pipeline():
     else:
         print("[4/4] BM25 index already exists, skipping.")
 
-
-def load_query_texts(queries_path: str) -> dict:
-    query_texts = {}
-    with open(queries_path, "r", encoding="utf-8") as f:
-        for line in f:
-            row = json.loads(line)
-            query_texts[str(row["_id"])] = row["text"]
-    return query_texts
-
-
-def load_query_ids_from_qrels(qrels_path: str) -> list:
-    query_ids = set()
-    with open(qrels_path, "r", encoding="utf-8") as f:
-        reader = csv.DictReader(f, delimiter="\t")
-        for row in reader:
-            query_ids.add(str(row["query-id"]))
-    return sorted(query_ids, key=int)
 
 def run_pipeline(query: str):
     prepare_pipeline()

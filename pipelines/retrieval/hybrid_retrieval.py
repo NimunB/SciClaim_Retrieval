@@ -1,7 +1,5 @@
 import os
 import sys
-import json
-import csv
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
@@ -19,7 +17,7 @@ from config import (
     DENSE_MODEL_NAME,
 )
 
-from data.preprocess import preprocess_corpus, download_scifact
+from data.preprocess import preprocess_corpus, download_scifact, load_query_texts, load_query_ids_from_qrels
 from retrieval.bm25_retriever import build_bm25_collection, build_bm25_index
 from retrieval.dense_retriever import build_dense_index
 from retrieval.hybrid_retriever import hybrid_retrieve
@@ -94,24 +92,6 @@ def prepare_pipeline():
             sys.exit(1)
     else:
         print("[4/5] Dense index already exists, skipping.")
-
-
-def load_query_texts(queries_path: str) -> dict:
-    query_texts = {}
-    with open(queries_path, "r", encoding="utf-8") as f:
-        for line in f:
-            row = json.loads(line)
-            query_texts[str(row["_id"])] = row["text"]
-    return query_texts
-
-
-def load_query_ids_from_qrels(qrels_path: str) -> list:
-    query_ids = set()
-    with open(qrels_path, "r", encoding="utf-8") as f:
-        reader = csv.DictReader(f, delimiter="\t")
-        for row in reader:
-            query_ids.add(str(row["query-id"]))
-    return sorted(query_ids, key=int)
 
 
 def run_pipeline(query: str):

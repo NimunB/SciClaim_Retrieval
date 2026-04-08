@@ -114,10 +114,22 @@ Hybrid outperforms BM25, and BM25 outperforms Dense across all reported retrieva
 # Rewriting
 
 ### Pipelines
-
+Using: Qwen/Qwen3-1.7B
 - rewriting/bm25_rewriting.py
 - rewriting/dense_rewriting.py
 - rewriting/hybrid_rewriting.py
+
+### Authentication (Required For Llama)
+
+Before running rewriting pipelines, export your Hugging Face token in the terminal session:
+
+```bash
+export HF_TOKEN=<your_huggingface_token>
+```
+
+Then run the pipeline from the same terminal.
+
+Security note: do not commit a real token value to source files or notebooks.
 
 - Results pending.
 
@@ -147,7 +159,7 @@ Hybrid outperforms BM25, and BM25 outperforms Dense across all reported retrieva
 
 - Results pending.
 
-## Notes
+# Notes
 
 - The code automatically downloads SciFact data when missing.
 - When we submit, we need to delete the contents of the data folder (but keep the folder itself) due to memory limits, and the fact our code will download it if it is missing.
@@ -157,7 +169,7 @@ Hybrid outperforms BM25, and BM25 outperforms Dense across all reported retrieva
 pip install -r requirements.txt
 ```
 
-## Cleanup
+# Cleanup
 
 Use this section after submission if you want to reclaim disk space from tools, dependencies, indexes, and cached models.
 
