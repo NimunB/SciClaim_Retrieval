@@ -10,6 +10,7 @@ torch==2.9.1
 # # Data
 datasets==3.6.0
 numpy==2.4.4
+matplotlib>=3.8,<4.0
 
 # Utilities
 tqdm
