@@ -48,10 +48,6 @@ pip install -r requirements.txt
 
 # Pipelines
 
-- Retrieval: pipelines/retrieval/bm25_retrieval.py
-- Retrieval: pipelines/retrieval/dense_retrieval.py
-- Retrieval: pipelines/retrieval/hybrid_retrieval.py
-
 ### Run Modes
 
 All retrieval pipelines support two run modes in their main block:
@@ -67,7 +63,13 @@ All retrieval pipelines support two run modes in their main block:
 - Non-verbose per-query evaluation by default
 - Prints macro-average metrics at the end
 
-## Retrieval
+# Retrieval
+
+### Pipelines
+
+- pipelines/retrieval/bm25_retrieval.py
+- pipelines/retrieval/dense_retrieval.py
+- pipelines/retrieval/hybrid_retrieval.py
 
 ### Evaluation Metrics
 
@@ -90,37 +92,47 @@ Graph 1 (Recall across retrieval methods):
 
 ```mermaid
 xychart-beta
-	title "Recall Comparison Across Retrieval Methods"
-	x-axis ["@1", "@3", "@5"]
+	title "Recall Across Dense, BM25, Hybrid"
+	x-axis ["Dense@1", "Dense@3", "Dense@5", "BM25@1", "BM25@3", "BM25@5", "Hybrid@1", "Hybrid@3", "Hybrid@5"]
 	y-axis "Score" 0.0 --> 0.85
-	line "Dense" [0.4890, 0.6587, 0.7313]
-	line "BM25" [0.5371, 0.7059, 0.7426]
-	line "Hybrid" [0.5757, 0.7299, 0.7787]
+	bar "" [0.4890, 0.6587, 0.7313, 0.5371, 0.7059, 0.7426, 0.5757, 0.7299, 0.7787]
 ```
 
 Graph 2 (nDCG across retrieval methods):
 
 ```mermaid
 xychart-beta
-	title "nDCG Comparison Across Retrieval Methods"
-	x-axis ["@1", "@3", "@5"]
+	title "nDCG Across Dense, BM25, Hybrid"
+	x-axis ["Dense@1", "Dense@3", "Dense@5", "BM25@1", "BM25@3", "BM25@5", "Hybrid@1", "Hybrid@3", "Hybrid@5"]
 	y-axis "Score" 0.0 --> 0.75
-	line "Dense" [0.5100, 0.5993, 0.6298]
-	line "BM25" [0.5533, 0.6432, 0.6573]
-	line "Hybrid" [0.5967, 0.6783, 0.6987]
+	bar "" [0.5100, 0.5993, 0.6298, 0.5533, 0.6432, 0.6573, 0.5967, 0.6783, 0.6987]
 ```
 
 Hybrid outperforms BM25, and BM25 outperforms Dense across all reported retrieval metrics.
 
-## Rewriting
+# Rewriting
+
+### Pipelines
+
+- rewriting/bm25_rewriting.py
+- rewriting/dense_rewriting.py
+- rewriting/hybrid_rewriting.py
 
 - Results pending.
 
-## Reranking
+# Reranking
+
+### Pipelines
+
+- reranking/reranker.py
 
 - Results pending.
 
-## Generation
+# Generation
+
+### Pipelines
+
+- generation/generator.py
 
 - Results pending.
 
