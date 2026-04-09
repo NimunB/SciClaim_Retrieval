@@ -4,22 +4,24 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from config import DENSE_DOC_IDS_FILE, DENSE_INDEX_FILE, DENSE_MODEL_NAME, PROCESSED_DATA_PATH, SCIFACT_DIR
-from retrieval.dense_retriever import DenseRetriever
 from data.preprocess import load_query_ids_from_qrels, load_query_texts
 from evaluation.evaluate import evaluate_retrieval_results
 from pipelines.rewriting.hybrid_rewriting import prepare_pipeline, run_pipeline
-from reranking.reranker import RERANKER_MODEL_NAME, load_doc_text_lookup, load_reranker, rerank
 from rewriting.reformulator import REWRITE_MODEL_NAME, load_rewrite_model
 
 
 if __name__ == "__main__":
     split = "test"
-    run_all_queries = True
+    run_all_queries = False
 
     prepare_pipeline()
 
     print(f"\nLoading rewrite model: {REWRITE_MODEL_NAME}")
     tokenizer_rw, model_rw = load_rewrite_model(REWRITE_MODEL_NAME)
+
+    # Lazy imports: sentence_transformers must load after Qwen3 to avoid segfault on Python 3.13
+    from retrieval.dense_retriever import DenseRetriever
+    from reranking.reranker import RERANKER_MODEL_NAME, load_doc_text_lookup, load_reranker, rerank
 
     print(f"Loading reranker: {RERANKER_MODEL_NAME}")
     reranker = load_reranker()
@@ -118,3 +120,12 @@ if __name__ == "__main__":
             print(f"BM25 Score     : {row['bm25_score']:.4f}")
             print(f"Dense Score    : {row['dense_score']:.4f}")
             print("-" * 80)
+
+# RESULTS FOR TEST:
+# Macro-average over 300 queries:
+# Recall@1: 0.5519
+# nDCG@1: 0.5767
+# Recall@2: 0.6432
+# nDCG@2: 0.6233
+# Recall@3: 0.6977
+# nDCG@3: 0.6471
