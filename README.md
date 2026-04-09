@@ -320,6 +320,29 @@ Generation evaluation in all-test mode (`run_all_queries = True`) reports:
 - Per-query timing from start of retrieval to end of generation
 - Reports mean end-to-end latency (seconds)
 
+### Results
+
+Generator model: `Qwen/Qwen2.5-3B-Instruct` | Rewrite model: `Qwen/Qwen3-1.7B`
+
+Sample size: 50 queries (random sample, seed 42).
+
+| Metric                | Value           |
+|-----------------------|-----------------|
+| Overall Accuracy      | 0.5800 (29/50)  |
+| Mean Latency (s)      | 36.181          |
+| Parse Failure Count   | 1               |
+| Parse Failure Rate    | 0.0200 (1/50)   |
+| Rewrite Success Count | 50              |
+| Rewrite Fallback Count| 0               |
+
+Per-class accuracy:
+
+| Class           | Accuracy | Count  |
+|-----------------|----------|--------|
+| SUPPORTS        | 0.8182   | 18/22  |
+| REFUTES         | 0.5556   | 5/9    |
+| NOT_ENOUGH_INFO | 0.3158   | 6/19   |
+
 Ground-truth verdicts are derived from SciFact query metadata in `data/scifact/queries.jsonl`:
 
 - empty metadata -> `NOT_ENOUGH_INFO`
