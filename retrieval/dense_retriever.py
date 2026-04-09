@@ -126,6 +126,46 @@ def build_doc_lookup(prepared_path: str):
     return doc_lookup
 
 
+class DenseRetriever:
+    """Loads the model, FAISS index, and doc lookup once for reuse across queries."""
+
+    def __init__(
+        self,
+        index_path: str,
+        doc_ids_path: str,
+        prepared_path: str,
+        model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
+    ):
+        print("[dense] Loading index...")
+        self.index, self.doc_ids = load_dense_index(index_path, doc_ids_path)
+        print("[dense] Loading model...")
+        self.model = load_dense_model(model_name)
+        self.doc_lookup = build_doc_lookup(prepared_path)
+
+    def retrieve(self, query: str, k: int = 20) -> List[Dict]:
+        q_emb = self.model.encode(
+            [query],
+            normalize_embeddings=True,
+            convert_to_numpy=True,
+        )
+        q_emb = np.asarray(q_emb, dtype=np.float32)
+        scores, idxs = self.index.search(q_emb, k)
+
+        results = []
+        for score, idx in zip(scores[0], idxs[0]):
+            if idx == -1:
+                continue
+            doc_id = self.doc_ids[idx]
+            meta = self.doc_lookup.get(doc_id, {})
+            results.append({
+                "doc_id": doc_id,
+                "score": float(score),
+                "title": meta.get("title", ""),
+                "snippet": meta.get("snippet", "")[:300],
+            })
+        return results
+
+
 def dense_retrieve(
     query: str,
     index_path: str,
@@ -134,44 +174,6 @@ def dense_retrieve(
     model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
     k: int = 20
 ) -> List[Dict]:
-    """
-    Dense retrieval exactly in the spirit of the notebook:
-      - encode query with normalize_embeddings=True
-      - FAISS search
-      - map indices back to doc_ids
-    """
-    print("[dense] Loading index...")
-    index, doc_ids = load_dense_index(index_path, doc_ids_path)
-
-    print("[dense] Loading model...")
-    model = load_dense_model(model_name)
-
-    print("[dense] Encoding query...")
-    q_emb = model.encode(
-        [query],
-        normalize_embeddings=True,
-        convert_to_numpy=True
-    )
-    q_emb = np.asarray(q_emb, dtype=np.float32)
-
-    print("[dense] Searching...")
-    scores, idxs = index.search(q_emb, k)
-
-    doc_lookup = build_doc_lookup(prepared_path)
-
-    results = []
-    for score, idx in zip(scores[0], idxs[0]):
-        if idx == -1:
-            continue
-
-        doc_id = doc_ids[idx]
-        meta = doc_lookup.get(doc_id, {})
-
-        results.append({
-            "doc_id": doc_id,
-            "score": float(score),
-            "title": meta.get("title", ""),
-            "snippet": meta.get("snippet", "")[:300]
-        })
-
-    return results
+    """Single-call dense retrieval. Use DenseRetriever for repeated queries."""
+    retriever = DenseRetriever(index_path, doc_ids_path, prepared_path, model_name)
+    return retriever.retrieve(query, k)

@@ -126,6 +126,14 @@ if __name__ == "__main__":
         query_texts = load_query_texts(queries_path)
         query_ids = load_query_ids_from_qrels(qrels_path)
 
+        from retrieval.dense_retriever import DenseRetriever
+        dense_retriever = DenseRetriever(
+            index_path=DENSE_INDEX_FILE,
+            doc_ids_path=DENSE_DOC_IDS_FILE,
+            prepared_path=PROCESSED_DATA_PATH,
+            model_name=DENSE_MODEL_NAME,
+        )
+
         all_metrics = []
         total_queries = len(query_ids)
         for index, query_id in enumerate(query_ids, start=1):
@@ -146,6 +154,7 @@ if __name__ == "__main__":
                 k_bm25=20,
                 k_dense=20,
                 alpha=0.5,
+                dense_retriever=dense_retriever,
             )
             metrics = evaluate_retrieval_results(
                 results,

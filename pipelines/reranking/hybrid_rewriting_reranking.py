@@ -3,7 +3,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from config import PROCESSED_DATA_PATH, SCIFACT_DIR
+from config import DENSE_DOC_IDS_FILE, DENSE_INDEX_FILE, DENSE_MODEL_NAME, PROCESSED_DATA_PATH, SCIFACT_DIR
+from retrieval.dense_retriever import DenseRetriever
 from data.preprocess import load_query_ids_from_qrels, load_query_texts
 from evaluation.evaluate import evaluate_retrieval_results
 from pipelines.rewriting.hybrid_rewriting import prepare_pipeline, run_pipeline
@@ -22,6 +23,13 @@ if __name__ == "__main__":
 
     print(f"Loading reranker: {RERANKER_MODEL_NAME}")
     reranker = load_reranker()
+
+    dense_retriever = DenseRetriever(
+        index_path=DENSE_INDEX_FILE,
+        doc_ids_path=DENSE_DOC_IDS_FILE,
+        prepared_path=PROCESSED_DATA_PATH,
+        model_name=DENSE_MODEL_NAME,
+    )
 
     print(f"Loading doc text lookup from {PROCESSED_DATA_PATH}")
     doc_text_lookup = load_doc_text_lookup(PROCESSED_DATA_PATH)
@@ -46,7 +54,7 @@ if __name__ == "__main__":
                 continue
 
             print(f"Processing query {index}/{total_queries}: query_id={query_id}")
-            rewrite_info, hybrid_results = run_pipeline(claim, tokenizer_rw, model_rw, k=20, alpha=0.5)
+            rewrite_info, hybrid_results = run_pipeline(claim, tokenizer_rw, model_rw, dense_retriever, k=20, alpha=0.5)
 
             if rewrite_info.get("rewrite_status") == "success":
                 rewrite_success_count += 1
@@ -84,7 +92,7 @@ if __name__ == "__main__":
                 print(f"rewrite_fallback_count: {rewrite_fallback_count}")
     else:
         claim = "Vitamin D reduces the risk of influenza."
-        rewrite_info, hybrid_results = run_pipeline(claim, tokenizer_rw, model_rw, k=20, alpha=0.5)
+        rewrite_info, hybrid_results = run_pipeline(claim, tokenizer_rw, model_rw, dense_retriever, k=20, alpha=0.5)
 
         reranked_results = rerank(
             query=claim,
@@ -102,7 +110,7 @@ if __name__ == "__main__":
         print(rewrite_info["dense_query"])
 
         print("\nTop reranked results:\n")
-        for rank, row in enumerate(reranked_results[:5], start=1):
+        for rank, row in enumerate(reranked_results[:3], start=1):
             print(f"Rank {rank}")
             print(f"Doc ID         : {row['doc_id']}")
             print(f"Cross Score    : {row['cross_score']:.4f}")

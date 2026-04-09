@@ -56,18 +56,10 @@ def prepare_pipeline():
 		print("[3/3] Dense index already exists, skipping.")
 
 
-def run_pipeline(claim: str, tokenizer, model, k: int = 20):
+def run_pipeline(claim: str, tokenizer, model, dense_retriever, k: int = 20):
 	"""Claim -> dual rewrite -> dense branch -> dense retrieve."""
-	from retrieval.dense_retriever import dense_retrieve
 	rewritten = rewrite_and_normalize_claim(claim=claim, tokenizer=tokenizer, model=model)
-	results = dense_retrieve(
-		query=rewritten["dense_query"],
-		index_path=DENSE_INDEX_FILE,
-		doc_ids_path=DENSE_DOC_IDS_FILE,
-		prepared_path=PROCESSED_DATA_PATH,
-		model_name=DENSE_MODEL_NAME,
-		k=k,
-	)
+	results = dense_retriever.retrieve(rewritten["dense_query"], k=k)
 	return rewritten, results
 
 
@@ -79,6 +71,14 @@ if __name__ == "__main__":
 
 	print(f"\nLoading rewrite model: {REWRITE_MODEL_NAME}")
 	tokenizer_rw, model_rw = load_rewrite_model(REWRITE_MODEL_NAME)
+
+	from retrieval.dense_retriever import DenseRetriever
+	dense_retriever = DenseRetriever(
+		index_path=DENSE_INDEX_FILE,
+		doc_ids_path=DENSE_DOC_IDS_FILE,
+		prepared_path=PROCESSED_DATA_PATH,
+		model_name=DENSE_MODEL_NAME,
+	)
 
 	if run_all_queries:
 		qrels_path = os.path.join(SCIFACT_DIR, "qrels", f"{split}.tsv")
@@ -98,7 +98,7 @@ if __name__ == "__main__":
 				continue
 
 			print(f"Processing query {index}/{total_queries}: query_id={query_id}")
-			rewrite_info, results = run_pipeline(claim, tokenizer_rw, model_rw, k=20)
+			rewrite_info, results = run_pipeline(claim, tokenizer_rw, model_rw, dense_retriever, k=20)
 			if rewrite_info.get("rewrite_status") == "success":
 				rewrite_success_count += 1
 			else:
@@ -126,7 +126,7 @@ if __name__ == "__main__":
 				print(f"rewrite_fallback_count: {rewrite_fallback_count}")
 	else:
 		claim = "Vitamin D reduces the risk of influenza."
-		rewritten_output, retrieved = run_pipeline(claim, tokenizer_rw, model_rw, k=20)
+		rewritten_output, retrieved = run_pipeline(claim, tokenizer_rw, model_rw, dense_retriever, k=20)
 
 		print("\nOriginal claim:")
 		print(rewritten_output["claim"])

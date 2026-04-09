@@ -15,7 +15,7 @@ from config import (
 )
 
 from data.preprocess import preprocess_corpus, download_scifact, load_query_texts, load_query_ids_from_qrels
-from retrieval.dense_retriever import build_dense_index, dense_retrieve
+from retrieval.dense_retriever import build_dense_index, DenseRetriever
 from evaluation.evaluate import evaluate_retrieval_results
 
 
@@ -71,14 +71,12 @@ def run_pipeline(query: str):
 
     # Step 4 — retrieve
     print(f"\nRunning query: '{query}'")
-    results = dense_retrieve(
-        query=query,
+    results = DenseRetriever(
         index_path=DENSE_INDEX_FILE,
         doc_ids_path=DENSE_DOC_IDS_FILE,
         prepared_path=PROCESSED_DATA_PATH,
         model_name=DENSE_MODEL_NAME,
-        k=20,
-    )
+    ).retrieve(query, k=20)
     return results
 
 
@@ -94,6 +92,13 @@ if __name__ == "__main__":
         query_texts = load_query_texts(queries_path)
         query_ids = load_query_ids_from_qrels(qrels_path)
 
+        retriever = DenseRetriever(
+            index_path=DENSE_INDEX_FILE,
+            doc_ids_path=DENSE_DOC_IDS_FILE,
+            prepared_path=PROCESSED_DATA_PATH,
+            model_name=DENSE_MODEL_NAME,
+        )
+
         all_metrics = []
         total_queries = len(query_ids)
         for index, query_id in enumerate(query_ids, start=1):
@@ -103,14 +108,7 @@ if __name__ == "__main__":
                 continue
 
             print(f"Processing query {index}/{total_queries}: query_id={query_id}")
-            results = dense_retrieve(
-                query=query,
-                index_path=DENSE_INDEX_FILE,
-                doc_ids_path=DENSE_DOC_IDS_FILE,
-                prepared_path=PROCESSED_DATA_PATH,
-                model_name=DENSE_MODEL_NAME,
-                k=20,
-            )
+            results = retriever.retrieve(query, k=20)
             metrics = evaluate_retrieval_results(
                 results,
                 query_id=query_id,

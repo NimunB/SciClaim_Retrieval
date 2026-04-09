@@ -152,14 +152,14 @@ Security note: do not commit a real token value to source files or notebooks.
 
 ### Results
 
-Test set size: 300 queries. Dense rewriting results pending.
+Test set size: 300 queries.
 
 Chart:
 
 | Model            | Recall@1 | Recall@3 | Recall@5 | nDCG@1 | nDCG@3 | nDCG@5 |
 |------------------|----------|----------|----------|--------|--------|--------|
 | BM25 Rewriting   | 0.5382   | 0.6984   | 0.7426   | 0.5600 | 0.6403 | 0.6586 |
-| Dense Rewriting  | -        | -        | -        | -      | -      | -      |
+| Dense Rewriting  | 0.5040   | 0.6514   | 0.7234   | 0.5233 | 0.6000 | 0.6293 |
 | Hybrid Rewriting | 0.5832   | 0.7433   | 0.7814   | 0.6067 | 0.6913 | 0.7070 |
 
 Dotted lines show the corresponding retrieval baseline (no rewriting) for each method.
@@ -182,6 +182,8 @@ Hybrid rewriting outperforms BM25 rewriting across all metrics. Both rewriting p
 
 # Reranking
 
+Given the Hybrid + Rewriting experiments show the strongest Recall and nDCG results, that is the retrieval mechanism we will use. We will take the 20 results returned by this stage, and feed it into the cross-encoder to rerank, and return the top 3.
+
 ### Pipelines
 
 To run and replicate results:
@@ -190,7 +192,11 @@ To run and replicate results:
 python pipelines/reranking/hybrid_rewriting_reranking.py
 ```
 
-- `hybrid_rewriting_reranking.py` — hybrid rewriting retrieval followed by cross-encoder reranking (cross-encoder/ms-marco-MiniLM-L-6-v2)
+- `hybrid_rewriting_reranking.py` — hybrid rewriting retrieval followed by cross-encoder reranking
+
+### How Reranking Works
+
+The cross-encoder model (`cross-encoder/ms-marco-MiniLM-L-6-v2`) takes each `(claim, document)` pair as a single concatenated input and outputs a relevance score. Unlike the bi-encoders used in dense retrieval (which encode query and document separately), the cross-encoder attends to both at once, capturing fine-grained token-level interactions. This makes it significantly more accurate at judging relevance but too slow to run over the full corpus — so it only re-scores the 20 candidates already returned by hybrid rewriting retrieval, then returns the top 3.
 
 ### Evaluation Metrics
 

@@ -54,6 +54,7 @@ def hybrid_retrieve(
     k_bm25: int = 100,
     k_dense: int = 100,
     alpha: float = 0.5,
+    dense_retriever=None,
 ) -> list:
     """
     Path-based hybrid retrieval: BM25 + dense score fusion.
@@ -63,6 +64,9 @@ def hybrid_retrieve(
     and returns the top-k results.
 
     final_score = alpha * bm25_norm + (1 - alpha) * dense_norm
+
+    Pass a pre-loaded DenseRetriever via dense_retriever to avoid
+    reloading the model and index on every call.
     """
     from retrieval.bm25_retriever import bm25_retrieve
     from retrieval.dense_retriever import dense_retrieve, build_doc_lookup
@@ -72,14 +76,17 @@ def hybrid_retrieve(
     bm25_scores = {r["doc_id"]: r["score"] for r in bm25_results}
 
     print("[hybrid] Running dense...")
-    dense_results = dense_retrieve(
-        query=query,
-        index_path=dense_index_path,
-        doc_ids_path=dense_doc_ids_path,
-        prepared_path=prepared_path,
-        model_name=model_name,
-        k=k_dense,
-    )
+    if dense_retriever is not None:
+        dense_results = dense_retriever.retrieve(query, k=k_dense)
+    else:
+        dense_results = dense_retrieve(
+            query=query,
+            index_path=dense_index_path,
+            doc_ids_path=dense_doc_ids_path,
+            prepared_path=prepared_path,
+            model_name=model_name,
+            k=k_dense,
+        )
     dense_scores = {r["doc_id"]: r["score"] for r in dense_results}
 
     print("[hybrid] Fusing scores...")

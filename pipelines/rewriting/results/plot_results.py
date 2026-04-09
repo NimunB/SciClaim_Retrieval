@@ -10,13 +10,13 @@ import matplotlib.pyplot as plt
 # Rewriting pipeline results (solid lines)
 RECALL_REWRITING = {
     "BM25 Rewriting":    [0.5382, 0.6984, 0.7426],
-    "Dense Rewriting":   [None, None, None],  # TODO: fill in after running dense_rewriting.py
+    "Dense Rewriting":   [0.5040, 0.6514, 0.7234],
     "Hybrid Rewriting":  [0.5832, 0.7433, 0.7814],
 }
 
 NDCG_REWRITING = {
     "BM25 Rewriting":    [0.5600, 0.6403, 0.6586],
-    "Dense Rewriting":   [None, None, None],  # TODO: fill in after running dense_rewriting.py
+    "Dense Rewriting":   [0.5233, 0.6000, 0.6293],
     "Hybrid Rewriting":  [0.6067, 0.6913, 0.7070],
 }
 

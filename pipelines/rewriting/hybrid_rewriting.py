@@ -80,7 +80,7 @@ def prepare_pipeline():
 		print("[4/5] Dense index already exists, skipping.")
 
 
-def _hybrid_search_dual(sparse_query: str, dense_query: str, k_bm25: int, k_dense: int, alpha: float):
+def _hybrid_search_dual(sparse_query: str, dense_query: str, k_bm25: int, k_dense: int, alpha: float, dense_retriever):
 	"""Fuse BM25 and dense scores from two rewritten queries.
 
 	This mirrors the notebook design:
@@ -88,16 +88,8 @@ def _hybrid_search_dual(sparse_query: str, dense_query: str, k_bm25: int, k_dens
 	- dense_query drives dense retrieval
 	- scores are min-max normalized separately before weighted fusion
 	"""
-	from retrieval.dense_retriever import dense_retrieve
 	bm25_results = bm25_retrieve(sparse_query, BM25_INDEX_DIR, k=k_bm25)
-	dense_results = dense_retrieve(
-		query=dense_query,
-		index_path=DENSE_INDEX_FILE,
-		doc_ids_path=DENSE_DOC_IDS_FILE,
-		prepared_path=PROCESSED_DATA_PATH,
-		model_name=DENSE_MODEL_NAME,
-		k=k_dense,
-	)
+	dense_results = dense_retriever.retrieve(dense_query, k=k_dense)
 
 	bm25_scores = {row["doc_id"]: row["score"] for row in bm25_results}
 	dense_scores = {row["doc_id"]: row["score"] for row in dense_results}
@@ -124,7 +116,7 @@ def _hybrid_search_dual(sparse_query: str, dense_query: str, k_bm25: int, k_dens
 	return fused
 
 
-def run_pipeline(claim: str, tokenizer, model, k: int = 20, alpha: float = 0.5):
+def run_pipeline(claim: str, tokenizer, model, dense_retriever, k: int = 20, alpha: float = 0.5):
 	"""Claim -> dual rewrite -> BM25 + dense -> weighted fusion -> top-k."""
 	rewritten = rewrite_and_normalize_claim(claim=claim, tokenizer=tokenizer, model=model)
 	fused = _hybrid_search_dual(
@@ -133,6 +125,7 @@ def run_pipeline(claim: str, tokenizer, model, k: int = 20, alpha: float = 0.5):
 		k_bm25=k,
 		k_dense=k,
 		alpha=alpha,
+		dense_retriever=dense_retriever,
 	)
 	return rewritten, fused[:k]
 
@@ -145,6 +138,14 @@ if __name__ == "__main__":
 
 	print(f"\nLoading rewrite model: {REWRITE_MODEL_NAME}")
 	tokenizer_rw, model_rw = load_rewrite_model(REWRITE_MODEL_NAME)
+
+	from retrieval.dense_retriever import DenseRetriever
+	dense_retriever = DenseRetriever(
+		index_path=DENSE_INDEX_FILE,
+		doc_ids_path=DENSE_DOC_IDS_FILE,
+		prepared_path=PROCESSED_DATA_PATH,
+		model_name=DENSE_MODEL_NAME,
+	)
 
 	if run_all_queries:
 		qrels_path = os.path.join(SCIFACT_DIR, "qrels", f"{split}.tsv")
@@ -164,7 +165,7 @@ if __name__ == "__main__":
 				continue
 
 			print(f"Processing query {index}/{total_queries}: query_id={query_id}")
-			rewrite_info, results = run_pipeline(claim, tokenizer_rw, model_rw, k=20, alpha=0.5)
+			rewrite_info, results = run_pipeline(claim, tokenizer_rw, model_rw, dense_retriever, k=20, alpha=0.5)
 			if rewrite_info.get("rewrite_status") == "success":
 				rewrite_success_count += 1
 			else:
@@ -192,7 +193,7 @@ if __name__ == "__main__":
 				print(f"rewrite_fallback_count: {rewrite_fallback_count}")
 	else:
 		claim = "Vitamin D reduces the risk of influenza."
-		rewritten_output, retrieved = run_pipeline(claim, tokenizer_rw, model_rw, k=20, alpha=0.5)
+		rewritten_output, retrieved = run_pipeline(claim, tokenizer_rw, model_rw, dense_retriever, k=20, alpha=0.5)
 
 		print("\nOriginal claim:")
 		print(rewritten_output["claim"])
