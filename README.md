@@ -91,8 +91,8 @@ Chart:
 
 | Model  | Recall@1 | Recall@3 | Recall@5 | nDCG@1 | nDCG@3 | nDCG@5 |
 |--------|----------|----------|----------|--------|--------|--------|
-| Dense  | 0.4890   | 0.6587   | 0.7313   | 0.5100 | 0.5993 | 0.6298 |
 | BM25   | 0.5371   | 0.7059   | 0.7426   | 0.5533 | 0.6432 | 0.6573 |
+| Dense  | 0.4890   | 0.6587   | 0.7313   | 0.5100 | 0.5993 | 0.6298 |
 | Hybrid | 0.5757   | 0.7299   | 0.7787   | 0.5967 | 0.6783 | 0.6987 |
 
 Graph 1 (Recall across retrieval methods):
@@ -119,7 +119,7 @@ Using: Qwen/Qwen3-1.7B
 - rewriting/dense_rewriting.py
 - rewriting/hybrid_rewriting.py
 
-### Authentication (Required For Llama)
+### Authentication (Required For Qwen)
 
 Before running rewriting pipelines, export your Hugging Face token in the terminal session:
 
