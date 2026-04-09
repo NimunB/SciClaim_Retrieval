@@ -15,7 +15,6 @@ from config import (
 )
 from data.preprocess import download_scifact, preprocess_corpus, load_query_texts, load_query_ids_from_qrels
 from evaluation.evaluate import evaluate_retrieval_results
-from retrieval.dense_retriever import build_dense_index, dense_retrieve
 from rewriting.reformulator import REWRITE_MODEL_NAME, load_rewrite_model, rewrite_and_normalize_claim
 
 
@@ -42,6 +41,7 @@ def prepare_pipeline():
 		print("[2/3] Preprocessed corpus already exists, skipping.")
 
 	if not os.path.exists(DENSE_INDEX_FILE) or not os.path.exists(DENSE_DOC_IDS_FILE):
+		from retrieval.dense_retriever import build_dense_index
 		print("[3/3] Building dense index...")
 		os.makedirs(DENSE_INDEX_DIR, exist_ok=True)
 		build_dense_index(
@@ -58,6 +58,7 @@ def prepare_pipeline():
 
 def run_pipeline(claim: str, tokenizer, model, k: int = 20):
 	"""Claim -> dual rewrite -> dense branch -> dense retrieve."""
+	from retrieval.dense_retriever import dense_retrieve
 	rewritten = rewrite_and_normalize_claim(claim=claim, tokenizer=tokenizer, model=model)
 	results = dense_retrieve(
 		query=rewritten["dense_query"],

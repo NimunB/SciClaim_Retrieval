@@ -101,7 +101,7 @@ def load_rewrite_model(
 
 	tokenizer = AutoTokenizer.from_pretrained(model_name)
 	has_accelerate = importlib.util.find_spec("accelerate") is not None
-	model_kwargs = {"dtype": torch_dtype}
+	model_kwargs = {"torch_dtype": torch_dtype}
 	if has_accelerate and llm_device == "cuda":
 		model_kwargs["device_map"] = "auto"
 

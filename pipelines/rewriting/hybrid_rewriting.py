@@ -19,7 +19,6 @@ from config import (
 from data.preprocess import download_scifact, preprocess_corpus, load_query_texts, load_query_ids_from_qrels
 from evaluation.evaluate import evaluate_retrieval_results
 from retrieval.bm25_retriever import bm25_retrieve, build_bm25_collection, build_bm25_index
-from retrieval.dense_retriever import build_dense_index, dense_retrieve
 from retrieval.hybrid_retriever import minmax_normalize
 from rewriting.reformulator import REWRITE_MODEL_NAME, load_rewrite_model, rewrite_and_normalize_claim
 
@@ -66,6 +65,7 @@ def prepare_pipeline():
 		print("      BM25 index already exists, skipping.")
 
 	if not os.path.exists(DENSE_INDEX_FILE) or not os.path.exists(DENSE_DOC_IDS_FILE):
+		from retrieval.dense_retriever import build_dense_index
 		print("[4/5] Building dense index...")
 		os.makedirs(DENSE_INDEX_DIR, exist_ok=True)
 		build_dense_index(
@@ -88,6 +88,7 @@ def _hybrid_search_dual(sparse_query: str, dense_query: str, k_bm25: int, k_dens
 	- dense_query drives dense retrieval
 	- scores are min-max normalized separately before weighted fusion
 	"""
+	from retrieval.dense_retriever import dense_retrieve
 	bm25_results = bm25_retrieve(sparse_query, BM25_INDEX_DIR, k=k_bm25)
 	dense_results = dense_retrieve(
 		query=dense_query,
@@ -209,3 +210,15 @@ if __name__ == "__main__":
 			print(f"Dense Score : {row['dense_score']:.4f}")
 			print("-" * 80)
 
+# RESULTS FOR TEST:
+# Macro-average over 300 queries:
+# Recall@1: 0.5832
+# nDCG@1: 0.6067
+# Recall@3: 0.7433
+# nDCG@3: 0.6913
+# Recall@5: 0.7814
+# nDCG@5: 0.7070
+
+# Rewriting diagnostics:
+# rewrite_success_count: 300
+# rewrite_fallback_count: 0

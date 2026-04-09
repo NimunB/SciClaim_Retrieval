@@ -3,6 +3,12 @@ import os
 # Must be set before torch is imported anywhere in the process.
 # Allows unsupported MPS ops to fall back to CPU instead of segfaulting.
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+# safetensors uses a Rust/Rayon thread pool for parallel loading which
+# segfaults on Python 3.13. Force single-threaded loading.
+os.environ.setdefault("RAYON_NUM_THREADS", "1")
+# HuggingFace fast tokenizers spawn a Rust thread pool; combined with
+# safetensors' Rayon pool this crashes on Python 3.13.
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 
 def get_device() -> str:
