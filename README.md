@@ -131,7 +131,39 @@ Then run the pipeline from the same terminal.
 
 Security note: do not commit a real token value to source files or notebooks.
 
-- Results pending.
+### Evaluation Metrics
+
+- Rewriting pipelines evaluate Recall and nDCG at @1, @3, @5 (same as retrieval).
+
+### Results
+
+Test set size: 300 queries. Dense rewriting results pending.
+
+Chart:
+
+| Model            | Recall@1 | Recall@3 | Recall@5 | nDCG@1 | nDCG@3 | nDCG@5 |
+|------------------|----------|----------|----------|--------|--------|--------|
+| BM25 Rewriting   | 0.5382   | 0.6984   | 0.7426   | 0.5600 | 0.6403 | 0.6586 |
+| Dense Rewriting  | -        | -        | -        | -      | -      | -      |
+| Hybrid Rewriting | 0.5832   | 0.7433   | 0.7814   | 0.6067 | 0.6913 | 0.7070 |
+
+Dotted lines show the corresponding retrieval baseline (no rewriting) for each method.
+
+Graph 1 (Recall across rewriting methods):
+
+![Recall: Rewriting vs Retrieval Baseline](pipelines/rewriting/results/rewriting_recall.png)
+
+Graph 2 (nDCG across rewriting methods):
+
+![nDCG: Rewriting vs Retrieval Baseline](pipelines/rewriting/results/rewriting_ndcg.png)
+
+To regenerate the figures:
+
+```bash
+python pipelines/rewriting/results/plot_results.py
+```
+
+Hybrid rewriting outperforms BM25 rewriting across all metrics. Both rewriting pipelines outperform their corresponding retrieval-only baselines.
 
 # Reranking
 
