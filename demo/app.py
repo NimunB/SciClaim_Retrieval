@@ -11,6 +11,8 @@ sys.path.insert(0, _PROJECT_ROOT)
 
 # config.py sets the four os.environ guards (MPS fallback, Rayon, tokenizers)
 # before torch is imported anywhere — must be first project import.
+import gc
+
 import config  # noqa: F401  (side-effect: env vars set)
 
 from config import (
@@ -25,16 +27,21 @@ from pipelines.rewriting.hybrid_rewriting import _hybrid_search_dual, prepare_pi
 from rewriting.reformulator import REWRITE_MODEL_NAME, load_rewrite_model, rewrite_and_normalize_claim
 from generation.generator import GENERATOR_MODEL_NAME, generate_verdict, load_generator_model
 
-# ── Pre-load all models (runs once when the server starts) ────────────────────
-print("\n[1/6] Checking pipeline resources (indices, corpus)…")
+# ── Pre-load pipeline resources and generator (rewrite model loaded per-query) ─
+print("\n[1/5] Checking pipeline resources (indices, corpus)…")
 prepare_pipeline()
 
-print(f"\n[2/6] Loading rewrite model: {REWRITE_MODEL_NAME}")
-tokenizer_rw, model_rw = load_rewrite_model(REWRITE_MODEL_NAME)
+# Load rewrite model once to warm the import / weights cache, then free it.
+# Per-query it will be reloaded from the warm cache so the generator never
+# shares memory with the rewrite model.
+print(f"\n[2/5] Warming rewrite model cache: {REWRITE_MODEL_NAME}")
+_tok_rw, _mod_rw = load_rewrite_model(REWRITE_MODEL_NAME)
+del _tok_rw, _mod_rw
+gc.collect()
 
 # sentence_transformers must be imported AFTER Qwen3 to avoid a segfault on
 # Python 3.13.  These two imports are intentionally deferred until here.
-print("\n[3/6] Loading dense retriever…")
+print("\n[3/5] Loading dense retriever…")
 from retrieval.dense_retriever import DenseRetriever  # noqa: E402
 from reranking.reranker import load_doc_text_lookup, load_reranker, rerank  # noqa: E402
 
@@ -45,17 +52,17 @@ dense_retriever = DenseRetriever(
     model_name=DENSE_MODEL_NAME,
 )
 
-print("\n[4/6] Loading reranker…")
+print("\n[4/5] Loading reranker…")
 reranker = load_reranker()
 
-print(f"\n[5/6] Loading document text lookup ({PROCESSED_DATA_PATH})…")
+print(f"\n      Loading document text lookup ({PROCESSED_DATA_PATH})…")
 doc_text_lookup = load_doc_text_lookup(PROCESSED_DATA_PATH)
 print(f"      Loaded {len(doc_text_lookup)} documents.")
 
-print(f"\n[6/6] Loading generator model: {GENERATOR_MODEL_NAME}")
+print(f"\n[5/5] Loading generator model: {GENERATOR_MODEL_NAME}")
 tokenizer_gen, model_gen = load_generator_model(GENERATOR_MODEL_NAME)
 
-print("\n✓ All models loaded.  Starting Gradio server…\n")
+print("\n✓ All models ready.  Starting Gradio server…\n")
 
 # ── Gradio (imported last, after all ML models) ───────────────────────────────
 import gradio as gr  # noqa: E402
@@ -130,8 +137,11 @@ def run_claim(claim: str) -> str:
         return '<p style="color:#999; font-family:system-ui,sans-serif; text-align:center; padding:24px;">Enter a scientific claim above and click <b>Verify Claim</b>.</p>'
 
     try:
-        # 1. Rewrite
+        # 1. Rewrite — load model, rewrite, then free before generation
+        tokenizer_rw, model_rw = load_rewrite_model(REWRITE_MODEL_NAME)
         rewrite_info = rewrite_and_normalize_claim(claim, tokenizer_rw, model_rw)
+        del tokenizer_rw, model_rw
+        gc.collect()
         sparse_q = rewrite_info["sparse_query"]
         dense_q = rewrite_info["dense_query"]
 
