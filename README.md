@@ -280,6 +280,25 @@ Generation is the final stage after rewriting, retrieval, and reranking:
 	- `NOT_ENOUGH_INFO`
 	- `UNKNOWN` (parse failure)
 
+### Generation Model Choices
+
+Generation currently supports two instruction-tuned causal LMs:
+
+- Default: `Qwen/Qwen2.5-3B-Instruct`
+- Alternative: `meta-llama/Llama-3.2-3B-Instruct`
+
+The default is defined in `generation/generator.py` and can be overridden at runtime with the `GENERATOR_MODEL_NAME` environment variable.
+
+Examples:
+
+```bash
+# Use default (Qwen)
+python pipelines/generation/hybrid_rewriting_generation.py
+
+# Force Llama for this run
+GENERATOR_MODEL_NAME=meta-llama/Llama-3.2-3B-Instruct python pipelines/generation/hybrid_rewriting_generation.py
+```
+
 ### How Generation Evaluation Works (Accuracy + Latency)
 
 Generation evaluation in all-test mode (`run_all_queries = True`) reports:
