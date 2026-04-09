@@ -220,13 +220,13 @@ Chart:
 
 Dotted line shows Hybrid Rewriting baseline (no reranking) at @1 and @3.
 
-Graph 1 (Recall: Hybrid Rewriting vs Hybrid Reranking):
+Graph 1 (Recall: Hybrid Rewriting vs Hybrid Rewriting + Reranking):
 
-![Recall: Hybrid Rewriting vs Hybrid Reranking](pipelines/reranking/results/reranking_recall.png)
+![Recall: Hybrid Rewriting vs Hybrid Rewriting + Reranking](pipelines/reranking/results/reranking_recall.png)
 
-Graph 2 (nDCG: Hybrid Rewriting vs Hybrid Reranking):
+Graph 2 (nDCG: Hybrid Rewriting vs Hybrid Rewriting + Reranking):
 
-![nDCG: Hybrid Rewriting vs Hybrid Reranking](pipelines/reranking/results/reranking_ndcg.png)
+![nDCG: Hybrid Rewriting vs Hybrid Rewriting + Reranking](pipelines/reranking/results/reranking_ndcg.png)
 
 To regenerate the figures:
 
@@ -298,6 +298,10 @@ python pipelines/generation/hybrid_rewriting_generation.py
 # Force Llama for this run
 GENERATOR_MODEL_NAME=meta-llama/Llama-3.2-3B-Instruct python pipelines/generation/hybrid_rewriting_generation.py
 ```
+
+### Evaluation Sample Size
+
+Generation runs on a random sample of **50 queries** from the 300-query test set (seed 42), as full-set inference is prohibitively slow on CPU.
 
 ### How Generation Evaluation Works (Accuracy + Latency)
 

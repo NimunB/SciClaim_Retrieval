@@ -130,3 +130,51 @@ def evaluate_retrieval_results(
             print(f"nDCG@{k}:   {ndcg_k:.4f}")
 
     return metrics
+
+
+def evaluate_verdict_accuracy(
+    predictions: List[Dict],
+    gold_verdicts: Dict[str, str],
+) -> Dict:
+    """Compare predicted verdicts against gold labels and return accuracy metrics.
+
+    Args:
+        predictions: List of dicts with "query_id" and "predicted_verdict" keys.
+        gold_verdicts: Dict mapping query_id to gold label (SUPPORTS/REFUTES/NOT_ENOUGH_INFO).
+
+    Returns:
+        Dict with overall accuracy, per-class accuracy, and raw counts.
+    """
+    classes = ["SUPPORTS", "REFUTES", "NOT_ENOUGH_INFO"]
+    class_correct = {c: 0 for c in classes}
+    class_total = {c: 0 for c in classes}
+    overall_correct = 0
+    evaluated = 0
+
+    for pred in predictions:
+        qid = str(pred["query_id"])
+        predicted = pred["predicted_verdict"]
+        gold = gold_verdicts.get(qid)
+        if gold is None:
+            continue
+        evaluated += 1
+        class_total[gold] = class_total.get(gold, 0) + 1
+        if predicted == gold:
+            overall_correct += 1
+            class_correct[gold] = class_correct.get(gold, 0) + 1
+
+    overall_accuracy = overall_correct / evaluated if evaluated > 0 else 0.0
+    per_class_accuracy = {
+        c: (class_correct[c] / class_total[c] if class_total[c] > 0 else 0.0)
+        for c in classes
+    }
+
+    return {
+        "accuracy": overall_accuracy,
+        "correct": overall_correct,
+        "evaluated": evaluated,
+        "per_class_accuracy": per_class_accuracy,
+        "per_class_counts": {
+            c: {"correct": class_correct[c], "total": class_total[c]} for c in classes
+        },
+    }
