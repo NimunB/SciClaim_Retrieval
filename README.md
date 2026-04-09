@@ -67,12 +67,17 @@ All retrieval pipelines support two run modes in their main block:
 
 ### Pipelines
 
-- pipelines/retrieval/bm25_retrieval.py
-- pipelines/retrieval/dense_retrieval.py
-	- Dense transformer model: sentence-transformers/all-MiniLM-L6-v2
-- pipelines/retrieval/hybrid_retrieval.py
-	- Fusion weight alpha = 0.5: final_score = alpha * bm25_norm + (1 - alpha) * dense_norm.
-	- With alpha = 0.5, this is an equal-weight average of normalized BM25 and normalized dense scores.
+To run and replicate results:
+
+```bash
+python pipelines/retrieval/bm25_retrieval.py
+python pipelines/retrieval/dense_retrieval.py
+python pipelines/retrieval/hybrid_retrieval.py
+```
+
+- `bm25_retrieval.py`
+- `dense_retrieval.py` — Dense transformer model: sentence-transformers/all-MiniLM-L6-v2
+- `hybrid_retrieval.py` — Fusion weight alpha = 0.5: final_score = alpha * bm25_norm + (1 - alpha) * dense_norm.
 
 ### Evaluation Metrics
 
@@ -114,10 +119,20 @@ Hybrid outperforms BM25, and BM25 outperforms Dense across all reported retrieva
 # Rewriting
 
 ### Pipelines
-Using: Qwen/Qwen3-1.7B
-- rewriting/bm25_rewriting.py
-- rewriting/dense_rewriting.py
-- rewriting/hybrid_rewriting.py
+
+Rewrite model: Qwen/Qwen3-1.7B
+
+To run and replicate results:
+
+```bash
+python pipelines/rewriting/bm25_rewriting.py
+python pipelines/rewriting/dense_rewriting.py
+python pipelines/rewriting/hybrid_rewriting.py
+```
+
+- `bm25_rewriting.py` — rewrites claim to a BM25-friendly sparse query
+- `dense_rewriting.py` — rewrites claim to a dense-friendly semantic query
+- `hybrid_rewriting.py` — rewrites claim to both and fuses BM25 + dense scores
 
 ### Authentication (Required For Qwen)
 
@@ -169,7 +184,13 @@ Hybrid rewriting outperforms BM25 rewriting across all metrics. Both rewriting p
 
 ### Pipelines
 
-- reranking/reranker.py
+To run and replicate results:
+
+```bash
+python pipelines/reranking/hybrid_rewriting_reranking.py
+```
+
+- `hybrid_rewriting_reranking.py` — hybrid rewriting retrieval followed by cross-encoder reranking (cross-encoder/ms-marco-MiniLM-L-6-v2)
 
 ### Evaluation Metrics
 
