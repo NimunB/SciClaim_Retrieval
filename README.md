@@ -238,11 +238,70 @@ Reranking improves precision at the top positions — nDCG@1 drops slightly vs t
 
 # Generation
 
-### Pipelines
+### Pipeline
 
-- generation/generator.py
+To run generation with hybrid rewriting + reranking:
 
-- Results pending.
+```bash
+python pipelines/generation/hybrid_rewriting_generation.py
+```
+
+Key files:
+
+- `pipelines/generation/hybrid_rewriting_generation.py` — end-to-end orchestration
+- `generation/generator.py` — prompt construction, LLM inference, structured verdict parsing
+
+### (1) How Generation Works
+
+Generation is the final stage after rewriting, retrieval, and reranking:
+
+1. Rewrite each claim into:
+- sparse query (BM25-friendly)
+- dense query (semantic retrieval)
+
+2. Retrieve candidates with hybrid search:
+- BM25 + dense retrieval are fused (top-20 candidates)
+
+3. Rerank with cross-encoder:
+- reranker re-scores top candidates and keeps top-3 documents
+
+4. Generate structured fact-check output:
+- Prompt includes the original claim and top-3 evidence passages
+- Model is instructed to output:
+	- `Verdict: SUPPORTS / REFUTES / NOT ENOUGH INFO`
+	- `Evidence Summary`
+	- `Reasoning`
+	- `Counter Evidence`
+
+5. Parse model output:
+- Verdict is extracted and normalized to one of:
+	- `SUPPORTS`
+	- `REFUTES`
+	- `NOT_ENOUGH_INFO`
+	- `UNKNOWN` (parse failure)
+
+### (2) How Generation Evaluation Works (Accuracy + Latency)
+
+Generation evaluation in all-test mode (`run_all_queries = True`) reports:
+
+1. Verdict accuracy:
+- Overall accuracy across evaluated test queries
+- Per-class accuracy and class-wise counts
+- Labels compared are `SUPPORTS`, `REFUTES`, `NOT_ENOUGH_INFO`
+
+2. Parse diagnostics:
+- `parse_failure_count` = number of predictions parsed as `UNKNOWN`
+- `parse_failure_rate` over evaluated queries
+
+3. End-to-end latency:
+- Per-query timing from start of retrieval to end of generation
+- Reports mean end-to-end latency (seconds)
+
+Ground-truth verdicts are derived from SciFact query metadata in `data/scifact/queries.jsonl`:
+
+- empty metadata -> `NOT_ENOUGH_INFO`
+- `count(CONTRADICT) >= count(SUPPORT)` with evidence -> `REFUTES`
+- `count(SUPPORT) > count(CONTRADICT)` -> `SUPPORTS`
 
 # Notes
 
