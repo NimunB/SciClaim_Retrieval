@@ -208,7 +208,33 @@ The cross-encoder model (`cross-encoder/ms-marco-MiniLM-L-6-v2`) takes each `(cl
 
 - For each query, reranking returns top 3 documents.
 
-- Results pending.
+### Results
+
+Test set size: 300 queries.
+
+Chart:
+
+| Model            | Recall@1 | Recall@2 | Recall@3 | nDCG@1 | nDCG@2 | nDCG@3 |
+|------------------|----------|----------|----------|--------|--------|--------|
+| Hybrid Reranking | 0.5519   | 0.6432   | 0.6977   | 0.5767 | 0.6233 | 0.6471 |
+
+Dotted line shows Hybrid Rewriting baseline (no reranking) at @1 and @3.
+
+Graph 1 (Recall: Hybrid Rewriting vs Hybrid Reranking):
+
+![Recall: Hybrid Rewriting vs Hybrid Reranking](pipelines/reranking/results/reranking_recall.png)
+
+Graph 2 (nDCG: Hybrid Rewriting vs Hybrid Reranking):
+
+![nDCG: Hybrid Rewriting vs Hybrid Reranking](pipelines/reranking/results/reranking_ndcg.png)
+
+To regenerate the figures:
+
+```bash
+python pipelines/reranking/results/plot_results.py
+```
+
+Reranking improves precision at the top positions — nDCG@1 drops slightly vs the full retrieval list, as the cross-encoder re-orders a short 3-document output rather than a ranked 20-document list.
 
 # Generation
 
