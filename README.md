@@ -240,7 +240,7 @@ Reranking improves precision at the top positions — nDCG@1 drops slightly vs t
 
 ### Pipeline
 
-To run generation with hybrid rewriting + reranking:
+To run generation with hybrid generation + rewriting + reranking:
 
 ```bash
 python pipelines/generation/hybrid_rewriting_generation.py
@@ -251,7 +251,7 @@ Key files:
 - `pipelines/generation/hybrid_rewriting_generation.py` — end-to-end orchestration
 - `generation/generator.py` — prompt construction, LLM inference, structured verdict parsing
 
-### (1) How Generation Works
+### How Generation Works
 
 Generation is the final stage after rewriting, retrieval, and reranking:
 
@@ -280,7 +280,7 @@ Generation is the final stage after rewriting, retrieval, and reranking:
 	- `NOT_ENOUGH_INFO`
 	- `UNKNOWN` (parse failure)
 
-### (2) How Generation Evaluation Works (Accuracy + Latency)
+### How Generation Evaluation Works (Accuracy + Latency)
 
 Generation evaluation in all-test mode (`run_all_queries = True`) reports:
 
