@@ -1,0 +1,24 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The unit tests cover the pure logic, so they need only the test runner and the metrics tool
+      - name: Install test dependencies
+        run: pip install pytest pytrec-eval-terrier
+      - name: Run unit tests
+        run: PYTHONPATH=. pytest -q
+      # Fails if the README results table differs from the saved runs (skipped until the README has the markers)
+      - name: Check README results table
+        run: |
+          if grep -q "results:start" README.md; then python scripts/make_results_table.py --check; else echo "No results markers in README yet"; fi
