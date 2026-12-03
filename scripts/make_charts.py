@@ -1,0 +1,292 @@
+# Draw the result charts from the saved runs, so they always match the numbers in the table.
+# Usage:  uv run python scripts/make_charts.py     writes PNG files to results/charts/
+import json
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+RUNS_DIR = REPO_ROOT / "results" / "runs"
+CHARTS_DIR = REPO_ROOT / "results" / "charts"
+
+# Series colours in a fixed order that stays distinguishable for colour-blind readers
+BLUE, ORANGE, AQUA, YELLOW, MAGENTA = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"
+SERIES_COLOURS = [BLUE, ORANGE, AQUA, YELLOW, MAGENTA]
+TEXT, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
+
+# Chart 1: one bar per retrieval method, coloured by family
+RETRIEVAL_ROWS = [
+    ("bm25", "BM25 (keyword)", "Keyword"),
+    ("dense_scibert", "SciBERT", "Embedding"),
+    ("dense_multiqa_minilm", "MultiQA-MiniLM", "Embedding"),
+    ("dense_pubmedbert", "PubMedBERT", "Embedding"),
+    ("dense_minilm", "MiniLM", "Embedding"),
+    ("dense_mpnet", "MPNet", "Embedding"),
+    ("dense_mpnet_ft", "MPNet, fine-tuned", "Embedding"),
+    ("hybrid_minilm", "BM25 + MiniLM", "Hybrid"),
+    ("hybrid_mpnet", "BM25 + MPNet", "Hybrid"),
+    ("hybrid_mpnet_rrf", "BM25 + MPNet (rank fusion)", "Hybrid"),
+    ("hybrid_mpnet_ft", "BM25 + MPNet, fine-tuned", "Hybrid"),
+]
+FAMILY_COLOURS = {"Keyword": BLUE, "Embedding": ORANGE, "Hybrid": AQUA}
+
+# Chart 2: the same retriever with each reranker
+RERANKER_ROWS = [
+    ("hybrid_mpnet_ft", "No reranker"),
+    ("hybrid_mpnet_ft_rerank_minilm", "MiniLM (MS MARCO), off the shelf"),
+    ("hybrid_mpnet_ft_rerank_bge_base", "BGE base, off the shelf"),
+    ("hybrid_mpnet_ft_rerank_bge_large", "BGE large, off the shelf"),
+    ("hybrid_mpnet_ft_rerank_bge_ft", "BGE large, fine-tuned"),
+]
+
+# Charts 5 and 6 plot a score at each cutoff k, the form the original README and notebook used
+CUTOFFS = [1, 3, 5, 10, 20]
+RERANK_CUTOFFS = [1, 3, 5]
+# The five methods the coursework charted, so the new chart reads like the old one
+CURVE_ROWS = [
+    ("bm25", "BM25"),
+    ("dense_minilm", "Dense MiniLM"),
+    ("dense_mpnet_ft", "Dense MPNet, fine-tuned"),
+    ("hybrid_minilm", "Hybrid MiniLM"),
+    ("hybrid_mpnet_ft", "Hybrid MPNet, fine-tuned"),
+]
+
+# Chart 3: each retriever without and with query rewriting
+REWRITE_ROWS = [
+    ("BM25 (keyword)", "bm25", "bm25_rewrite_detailed"),
+    ("SciBERT", "dense_scibert", "dense_scibert_rewrite_detailed"),
+    ("MultiQA-MiniLM", "dense_multiqa_minilm", "dense_multiqa_minilm_rewrite_detailed"),
+    ("PubMedBERT", "dense_pubmedbert", "dense_pubmedbert_rewrite_detailed"),
+    ("MiniLM", "dense_minilm", "dense_minilm_rewrite_detailed"),
+    ("MPNet", "dense_mpnet", "dense_mpnet_rewrite_detailed"),
+    ("BM25 + MPNet", "hybrid_mpnet", "hybrid_mpnet_rewrite_detailed"),
+]
+
+# Chart 4: verdict accuracy per class for each generation run
+VERDICT_RUNS = [
+    ("gen_qwen", "Qwen"),
+    ("gen_qwen_span", "Qwen + extracted evidence"),
+    ("gen_llama", "Llama"),
+    ("gen_llama_span", "Llama + extracted evidence"),
+]
+VERDICT_CLASSES = [("Overall", None), ("Supports", "SUPPORTS"), ("Refutes", "REFUTES"), ("Not enough info", "NOT_ENOUGH_INFO")]
+
+
+# Load every saved test-split run as {name: metrics}
+def load_runs(runs_dir: Path = RUNS_DIR) -> dict:
+    runs = {}
+    for path in runs_dir.glob("*/metrics.json"):
+        metrics = json.loads(path.read_text())
+        if metrics["split"] == "test":
+            runs[metrics["name"]] = metrics
+    return runs
+
+
+# One bar: label, value, and how far the confidence interval extends each side
+def bar_point(run: dict, metric: str, label: str) -> dict:
+    m = run["ranking"][metric]
+    return {"label": label, "value": m["mean"], "err_low": m["mean"] - m["ci_low"], "err_high": m["ci_high"] - m["mean"]}
+
+
+# Rows for the retrieval chart; runs that have not been produced yet are left out
+def retrieval_data(runs: dict) -> list:
+    return [{**bar_point(runs[name], "nDCG@10", label), "family": family} for name, label, family in RETRIEVAL_ROWS if name in runs]
+
+
+def reranker_data(runs: dict) -> list:
+    return [bar_point(runs[name], "nDCG@3", label) for name, label in RERANKER_ROWS if name in runs]
+
+
+# A retriever appears only when both its runs exist, so every pair is complete
+def rewrite_data(runs: dict) -> list:
+    rows = []
+    for label, without, with_rw in REWRITE_ROWS:
+        if without in runs and with_rw in runs:
+            rows.append({"label": label, "without": bar_point(runs[without], "nDCG@10", label), "with": bar_point(runs[with_rw], "nDCG@10", label)})
+    return rows
+
+
+def verdict_data(runs: dict) -> list:
+    series = []
+    for name, label in VERDICT_RUNS:
+        if name in runs and "verdict" in runs[name]:
+            v = runs[name]["verdict"]
+            values = [v["accuracy"] if key is None else v["per_class_accuracy"][key] for _, key in VERDICT_CLASSES]
+            series.append({"label": label, "values": values})
+    return series
+
+
+# One line per run: its nDCG and Recall at each cutoff
+def curve_data(runs: dict, rows: list, cutoffs: list) -> list:
+    series = []
+    for name, label in rows:
+        if name in runs:
+            ranking = runs[name]["ranking"]
+            series.append({"label": label, "nDCG": [ranking[f"nDCG@{k}"]["mean"] for k in cutoffs], "Recall": [ranking[f"Recall@{k}"]["mean"] for k in cutoffs]})
+    return series
+
+
+# Shared look: no box, faint vertical gridlines behind the bars, dark text
+def style_axes(ax, title: str, xlabel: str) -> None:
+    ax.set_title(title, loc="left", fontsize=13, fontweight="bold", color=TEXT, pad=14)
+    ax.set_xlabel(xlabel, fontsize=10, color=MUTED)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+    ax.xaxis.grid(True, color=GRID, linewidth=1)
+    ax.set_axisbelow(True)
+    ax.tick_params(axis="both", colors=MUTED, length=0, labelsize=10)
+    for tick in ax.get_yticklabels():
+        tick.set_color(TEXT)
+
+
+# Write the value just past the end of the bar's confidence interval
+def label_bar(ax, y: float, point: dict) -> None:
+    ax.text(point["value"] + point["err_high"] + 0.008, y, f"{point['value']:.3f}", va="center", ha="left", fontsize=9, color=TEXT)
+
+
+# Horizontal bars with confidence-interval whiskers, one colour per bar
+def draw_bars(ax, points: list, colours: list, height: float = 0.55) -> None:
+    for y, (point, colour) in enumerate(zip(points, colours)):
+        ax.barh(y, point["value"], height=height, color=colour, xerr=[[point["err_low"]], [point["err_high"]]], error_kw={"ecolor": TEXT, "elinewidth": 1, "capsize": 2})
+        label_bar(ax, y, point)
+    ax.set_yticks(range(len(points)))
+    ax.set_yticklabels([p["label"] for p in points])
+    # The first row goes at the top
+    ax.invert_yaxis()
+    # Bars start at zero so their lengths can be compared honestly
+    ax.set_xlim(0, 1.0)
+
+
+def chart_retrieval(plt, rows: list, n: int, out: Path) -> None:
+    from matplotlib.patches import Patch
+
+    fig, ax = plt.subplots(figsize=(9, 0.42 * len(rows) + 1.6))
+    draw_bars(ax, rows, [FAMILY_COLOURS[r["family"]] for r in rows])
+    style_axes(ax, "Retrieval quality by method", f"nDCG@10 on {n} test claims (whiskers: 95% confidence interval)")
+    families = [f for f in FAMILY_COLOURS if any(r["family"] == f for r in rows)]
+    ax.legend(handles=[Patch(color=FAMILY_COLOURS[f], label=f) for f in families], loc="lower right", frameon=False, fontsize=10)
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
+def chart_rerankers(plt, rows: list, n: int, out: Path) -> None:
+    fig, ax = plt.subplots(figsize=(9, 0.42 * len(rows) + 1.6))
+    # One measure, one series: a single colour and no legend
+    draw_bars(ax, rows, [BLUE] * len(rows))
+    style_axes(ax, "Effect of the reranker on the top results", f"nDCG@3 on {n} test claims (whiskers: 95% confidence interval)")
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
+def chart_rewriting(plt, rows: list, n: int, out: Path) -> None:
+    from matplotlib.patches import Patch
+
+    fig, ax = plt.subplots(figsize=(9, 0.62 * len(rows) + 1.6))
+    height = 0.34
+    for i, row in enumerate(rows):
+        # The pair sits either side of the row's centre, with a small gap between the two bars
+        for offset, key, colour in ((-height / 2 - 0.02, "without", BLUE), (height / 2 + 0.02, "with", ORANGE)):
+            point = row[key]
+            ax.barh(i + offset, point["value"], height=height, color=colour, xerr=[[point["err_low"]], [point["err_high"]]], error_kw={"ecolor": TEXT, "elinewidth": 1, "capsize": 2})
+            label_bar(ax, i + offset, point)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r["label"] for r in rows])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1.0)
+    style_axes(ax, "Does rewriting the claim help retrieval?", f"nDCG@10 on {n} test claims (whiskers: 95% confidence interval)")
+    ax.legend(handles=[Patch(color=BLUE, label="Original claim"), Patch(color=ORANGE, label="Rewritten query")], loc="lower right", frameon=False, fontsize=10)
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
+# Two panels side by side, nDCG@k and Recall@k, with one line per run
+def chart_curves(plt, series: list, cutoffs: list, title: str, n: int, out: Path) -> None:
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.6), sharex=True)
+    for ax, metric in zip(axes, ("nDCG", "Recall")):
+        for entry, colour in zip(series, SERIES_COLOURS):
+            # Evenly spaced positions, so k=1, 3, 5 are not squeezed together by k=20
+            ax.plot(range(len(cutoffs)), entry[metric], color=colour, linewidth=2, marker="o", markersize=6, markeredgecolor="white", markeredgewidth=1.5, label=entry["label"])
+            # The final value is written at the end of each line
+            ax.annotate(f"{entry[metric][-1]:.3f}", (len(cutoffs) - 1, entry[metric][-1]), xytext=(8, 0), textcoords="offset points", va="center", fontsize=9, color=TEXT)
+        ax.set_title(f"{metric}@k", loc="left", fontsize=11, color=TEXT)
+        ax.set_xticks(range(len(cutoffs)))
+        ax.set_xticklabels([str(k) for k in cutoffs])
+        ax.set_xlabel("k (number of top results counted)", fontsize=10, color=MUTED)
+        ax.set_xlim(-0.2, len(cutoffs) - 0.4)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        for side in ("left", "bottom"):
+            ax.spines[side].set_color(GRID)
+        ax.yaxis.grid(True, color=GRID, linewidth=1)
+        ax.set_axisbelow(True)
+        ax.tick_params(axis="both", colors=MUTED, length=0, labelsize=10)
+    fig.suptitle(f"{title} ({n} test claims)", x=0.01, ha="left", fontsize=13, fontweight="bold", color=TEXT)
+    # One shared legend under both panels
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(series), frameon=False, fontsize=10, bbox_to_anchor=(0.5, -0.04))
+    fig.tight_layout(rect=(0, 0.04, 1, 0.95))
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
+def chart_verdicts(plt, series: list, n: int, out: Path) -> None:
+    from matplotlib.patches import Patch
+
+    colours = [BLUE, ORANGE, AQUA, YELLOW]
+    fig, ax = plt.subplots(figsize=(9, 0.3 * len(series) * len(VERDICT_CLASSES) + 1.8))
+    height = 0.8 / len(series)
+    for s, entry in enumerate(series):
+        for c, value in enumerate(entry["values"]):
+            # Each class is a group; each run is one bar within it
+            y = c + (s - (len(series) - 1) / 2) * height
+            ax.barh(y, value, height=height * 0.88, color=colours[s])
+            ax.text(value + 0.008, y, f"{value:.2f}", va="center", ha="left", fontsize=9, color=TEXT)
+    ax.set_yticks(range(len(VERDICT_CLASSES)))
+    ax.set_yticklabels([label for label, _ in VERDICT_CLASSES])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1.0)
+    style_axes(ax, "Verdict accuracy by class", f"Share of correct verdicts on {n} test claims")
+    ax.legend(handles=[Patch(color=colours[s], label=e["label"]) for s, e in enumerate(series)], loc="lower right", frameon=False, fontsize=10)
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
+def main() -> None:
+    # A non-interactive backend, so this works on a machine with no display
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    runs = load_runs()
+    if not runs:
+        raise SystemExit(f"No saved test runs found in {RUNS_DIR}")
+    n = next(iter(runs.values()))["n_queries"]
+    CHARTS_DIR.mkdir(parents=True, exist_ok=True)
+    # Each chart is drawn only if at least two of its runs exist
+    jobs = [
+        ("retrieval.png", retrieval_data(runs), chart_retrieval),
+        ("rerankers.png", reranker_data(runs), chart_rerankers),
+        ("rewriting.png", rewrite_data(runs), chart_rewriting),
+        ("verdicts.png", verdict_data(runs), chart_verdicts),
+    ]
+    # The cutoff charts take extra arguments, so they are listed separately
+    curve_jobs = [
+        ("retrieval_by_cutoff.png", curve_data(runs, CURVE_ROWS, CUTOFFS), CUTOFFS, "Retrieval quality at each cutoff"),
+        ("rerankers_by_cutoff.png", curve_data(runs, RERANKER_ROWS, RERANK_CUTOFFS), RERANK_CUTOFFS, "Reranking: quality of the top results"),
+    ]
+    for filename, series, cutoffs, title in curve_jobs:
+        if len(series) < 2:
+            print(f"Skipped {filename}: not enough saved runs yet")
+            continue
+        chart_curves(plt, series, cutoffs, title, n, CHARTS_DIR / filename)
+        print(f"Wrote {CHARTS_DIR / filename}")
+    for filename, data, draw in jobs:
+        if len(data) < (1 if filename == "verdicts.png" else 2):
+            print(f"Skipped {filename}: not enough saved runs yet")
+            continue
+        draw(plt, data, n, CHARTS_DIR / filename)
+        print(f"Wrote {CHARTS_DIR / filename}")
+
+
+if __name__ == "__main__":
+    main()
