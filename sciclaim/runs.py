@@ -58,12 +58,16 @@ def current_commit() -> str:
 
 # The Hub commit a model name currently points to, or the local path for local models
 def model_revision(name: str) -> str:
-    if Path(config.resolve_model(name)).exists():
+    repo, pinned = config.split_revision(name)
+    if Path(config.resolve_model(repo)).exists():
         return "local"
+    # A pinned model is loaded at exactly this revision, so that is what gets recorded
+    if pinned:
+        return pinned
     try:
         from huggingface_hub import HfApi
 
-        return HfApi().model_info(name).sha
+        return HfApi().model_info(repo).sha
     except Exception:
         return "unknown"
 
@@ -102,7 +106,7 @@ def environment_record(cfg: dict) -> dict:
         "platform": platform.platform(),
         "gpu": gpu,
         "packages": versions,
-        "models": {role: {"name": name, "revision": model_revision(name)} for role, name in models.items()},
+        "models": {role: {"name": config.split_revision(name)[0], "revision": model_revision(name)} for role, name in models.items()},
     }
 
 

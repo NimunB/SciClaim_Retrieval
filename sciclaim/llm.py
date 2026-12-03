@@ -1,6 +1,6 @@
 import importlib.util
 
-from sciclaim.config import get_device
+from sciclaim.config import get_device, split_revision
 
 
 # Load a chat model and its tokenizer for local text generation
@@ -15,13 +15,15 @@ def load_causal_lm(model_name: str, allow_mps: bool = True):
     # Half precision halves memory on a GPU; CPUs need full precision
     dtype = torch.float16 if device in {"cuda", "mps"} else torch.float32
 
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    # A pinned name carries its Hub revision after an "@"
+    model_name, revision = split_revision(model_name)
+    tokenizer = AutoTokenizer.from_pretrained(model_name, revision=revision)
     # On NVIDIA GPUs let accelerate place the weights; otherwise move the model by hand
     use_device_map = device == "cuda" and importlib.util.find_spec("accelerate") is not None
     if use_device_map:
-        model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=dtype, device_map="auto")
+        model = AutoModelForCausalLM.from_pretrained(model_name, revision=revision, torch_dtype=dtype, device_map="auto")
     else:
-        model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=dtype).to(device)
+        model = AutoModelForCausalLM.from_pretrained(model_name, revision=revision, torch_dtype=dtype).to(device)
     model.eval()
 
     # Generation needs a padding token, and some tokenizers do not define one

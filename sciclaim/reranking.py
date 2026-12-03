@@ -1,4 +1,4 @@
-from sciclaim.config import RERANKER_MODEL_NAME, get_device, resolve_model
+from sciclaim.config import RERANKER_MODEL_NAME, get_device, resolve_model, split_revision
 
 
 # Load a cross-encoder, which scores a (claim, document) pair jointly
@@ -6,7 +6,9 @@ def load_reranker(model_name: str = RERANKER_MODEL_NAME):
     # Imported here so commands that never rerank start instantly
     from sentence_transformers import CrossEncoder
 
-    return CrossEncoder(resolve_model(model_name), device=get_device())
+    # A pinned name carries its Hub revision after an "@"
+    repo, revision = split_revision(model_name)
+    return CrossEncoder(resolve_model(repo), device=get_device(), revision=revision)
 
 
 # Rescore the top candidates with the cross-encoder and sort by its score

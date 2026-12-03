@@ -1,14 +1,16 @@
 import re
 
-from sciclaim.config import get_device
+from sciclaim.config import get_device, split_revision
 
 
 # Load an extractive question-answering model, which points at a span of text in a passage
 def load_span_model(model_name: str = "mrm8488/spanbert-finetuned-squadv2"):
     from transformers import AutoModelForQuestionAnswering, AutoTokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModelForQuestionAnswering.from_pretrained(model_name).to(get_device())
+    # A pinned name carries its Hub revision after an "@"
+    model_name, revision = split_revision(model_name)
+    tokenizer = AutoTokenizer.from_pretrained(model_name, revision=revision)
+    model = AutoModelForQuestionAnswering.from_pretrained(model_name, revision=revision).to(get_device())
     model.eval()
     return tokenizer, model
 

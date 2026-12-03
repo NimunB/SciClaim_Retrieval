@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from sciclaim.config import DENSE_MODEL_NAME, dense_index_dir, get_device, resolve_model
+from sciclaim.config import DENSE_MODEL_NAME, dense_index_dir, get_device, resolve_model, split_revision
 from sciclaim.data import normalize_dense_query
 
 
@@ -10,7 +10,9 @@ def load_dense_model(model_name: str):
     # Imported here so commands that never embed text start instantly
     from sentence_transformers import SentenceTransformer
 
-    return SentenceTransformer(resolve_model(model_name), device=get_device())
+    # A pinned name carries its Hub revision after an "@"
+    repo, revision = split_revision(model_name)
+    return SentenceTransformer(resolve_model(repo), device=get_device(), revision=revision)
 
 
 # Embed every document and save an exact-search FAISS index for one model

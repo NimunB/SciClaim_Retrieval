@@ -79,3 +79,9 @@ def get_device() -> str:
 def resolve_model(name: str) -> str:
     local = REPO_ROOT / name
     return str(local) if local.exists() else name
+
+
+# A Hub model can be pinned to an exact version by writing "name@revision" in a config
+def split_revision(name: str) -> tuple:
+    repo, _, revision = str(name).partition("@")
+    return repo, revision or None
