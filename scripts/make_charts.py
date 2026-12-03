@@ -222,6 +222,13 @@ def draw_bars(ax, points: list, colours: list, height: float = 0.55) -> None:
     ax.set_xlim(0, 1.0)
 
 
+# Put the legend under the x-axis label, where it cannot cover a bar or its value
+def legend_below(fig, ax, handles: list) -> None:
+    # The gap is fixed in inches, so it looks the same on charts of any height
+    axes_height = ax.get_position().height * fig.get_figheight()
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.6 / axes_height), ncol=len(handles) if len(handles) <= 3 else 2, frameon=False, fontsize=10)
+
+
 def chart_retrieval(plt, rows: list, n: int, out: Path) -> None:
     from matplotlib.patches import Patch
 
@@ -229,7 +236,7 @@ def chart_retrieval(plt, rows: list, n: int, out: Path) -> None:
     draw_bars(ax, rows, [FAMILY_COLOURS[r["family"]] for r in rows])
     style_axes(ax, "Retrieval quality by method", f"nDCG@10 on {n} test claims (whiskers: 95% confidence interval)")
     families = [f for f in FAMILY_COLOURS if any(r["family"] == f for r in rows)]
-    ax.legend(handles=[Patch(color=FAMILY_COLOURS[f], label=f) for f in families], loc="lower right", frameon=False, fontsize=10)
+    legend_below(fig, ax, [Patch(color=FAMILY_COLOURS[f], label=f) for f in families])
     fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
@@ -259,9 +266,18 @@ def chart_rewriting(plt, rows: list, n: int, out: Path) -> None:
     ax.invert_yaxis()
     ax.set_xlim(0, 1.0)
     style_axes(ax, "Does rewriting the claim help retrieval?", f"nDCG@10 on {n} test claims (whiskers: 95% confidence interval)")
-    ax.legend(handles=[Patch(color=BLUE, label="Original claim"), Patch(color=ORANGE, label="Rewritten query")], loc="lower right", frameon=False, fontsize=10)
+    legend_below(fig, ax, [Patch(color=BLUE, label="Original claim"), Patch(color=ORANGE, label="Rewritten query")])
     fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
+
+
+# Heights for the end-of-line labels: each at its line's final value, moved apart where two would overlap
+def spread_labels(values: list, min_gap: float) -> list:
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    placed = list(values)
+    for prev, cur in zip(order, order[1:]):
+        placed[cur] = max(placed[cur], placed[prev] + min_gap)
+    return placed
 
 
 # Two panels side by side, nDCG@k and Recall@k, with one line per run
@@ -271,8 +287,12 @@ def chart_curves(plt, series: list, cutoffs: list, title: str, n: int, out: Path
         for entry, colour in zip(series, SERIES_COLOURS):
             # Evenly spaced positions, so k=1, 3, 5 are not squeezed together by k=20
             ax.plot(range(len(cutoffs)), entry[metric], color=colour, linewidth=2, marker="o", markersize=6, markeredgecolor="white", markeredgewidth=1.5, label=entry["label"])
-            # The final value is written at the end of each line
-            ax.annotate(f"{entry[metric][-1]:.3f}", (len(cutoffs) - 1, entry[metric][-1]), xytext=(8, 0), textcoords="offset points", va="center", fontsize=9, color=TEXT)
+        # The final value is written at the end of each line, in the line's colour so nudged labels stay matched
+        low, high = ax.get_ylim()
+        finals = [entry[metric][-1] for entry in series]
+        for value, y, colour in zip(finals, spread_labels(finals, 0.055 * (high - low)), SERIES_COLOURS):
+            ax.annotate(f"{value:.3f}", (len(cutoffs) - 1, y), xytext=(8, 0), textcoords="offset points", va="center", fontsize=9, fontweight="bold", color=colour)
+        ax.set_ylim(low, high)
         ax.set_title(f"{metric}@k", loc="left", fontsize=11, color=TEXT)
         ax.set_xticks(range(len(cutoffs)))
         ax.set_xticklabels([str(k) for k in cutoffs])
@@ -417,7 +437,7 @@ def chart_verdicts(plt, series: list, n: int, out: Path) -> None:
     ax.invert_yaxis()
     ax.set_xlim(0, 1.0)
     style_axes(ax, "Verdict accuracy by class", f"Share of correct verdicts on {n} test claims")
-    ax.legend(handles=[Patch(color=colours[s], label=e["label"]) for s, e in enumerate(series)], loc="lower right", frameon=False, fontsize=10)
+    legend_below(fig, ax, [Patch(color=colours[s], label=e["label"]) for s, e in enumerate(series)])
     fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
