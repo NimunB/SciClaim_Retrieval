@@ -283,6 +283,7 @@ class Rewriter:
         self.prompt = prompt
         self.use_cache = use_cache
         self.loaded = None
+        # The file name includes a pinned model's revision on purpose: rewrites from another version must not be reused
         self.cache_path = REWRITE_CACHE_DIR / f"{slugify(model_name)}__{prompt}.jsonl"
         self.cache = {}
         # Greedy decoding gives the same rewrite every time, so a cached answer is exact
