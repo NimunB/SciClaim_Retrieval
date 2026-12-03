@@ -2,11 +2,11 @@
 
 [retriever]
 type = "hybrid"
-dense_model = "models/mpnet-scifact"
+dense_model = "nimunb/mpnet-scifact@4e71bfce6441f889e40fbdbee09dd66dbb715dfa"
 
 [rerank]
 enabled = true
-model = "models/bge-reranker-large-scifact"
+model = "nimunb/bge-reranker-large-scifact@c512f0445ee440c5da969a9d364be3fb69f4cf33"
 
 [generate]
 enabled = true

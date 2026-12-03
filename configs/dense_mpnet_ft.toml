@@ -2,4 +2,4 @@
 
 [retriever]
 type = "dense"
-dense_model = "models/mpnet-scifact"
+dense_model = "nimunb/mpnet-scifact@4e71bfce6441f889e40fbdbee09dd66dbb715dfa"
