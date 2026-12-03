@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -42,6 +43,8 @@ def build_bm25_index(collection_dir: Path, index_dir: Path, threads: int = 2) ->
 # Sparse keyword retriever; opens the index once and reuses it for every query
 class BM25Retriever:
     def __init__(self, index_dir: Path = BM25_INDEX_DIR):
+        # Pyserini builds an OpenAI client on import, which fails without a key; no OpenAI call is ever made
+        os.environ.setdefault("OPENAI_API_KEY", "unused")
         # Imported here because Pyserini starts a Java VM on import
         from pyserini.search.lucene import LuceneSearcher
 
