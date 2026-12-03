@@ -1,0 +1,28 @@
+name = "dense_pubmedbert"
+split = "test"
+limit = 0
+seed = 42
+
+[retriever]
+type = "dense"
+dense_model = "pritamdeka/PubMedBERT-mnli-snli-scinli-scitail-mednli-stsb"
+fusion = "weighted"
+alpha = 0.5
+k = 20
+
+[rewrite]
+enabled = false
+model = "Qwen/Qwen3-1.7B"
+prompt = "detailed"
+
+[rerank]
+enabled = false
+model = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+[generate]
+enabled = false
+model = "Qwen/Qwen2.5-3B-Instruct"
+evidence_docs = 3
+evidence = "full"
+evidence_chars = 1000
+span_model = "mrm8488/spanbert-finetuned-squadv2"
