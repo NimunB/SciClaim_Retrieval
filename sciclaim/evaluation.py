@@ -12,6 +12,11 @@ def recall_at_k(ranked_doc_ids: list, relevant: set, k: int) -> float:
     return len(set(ranked_doc_ids[:k]) & relevant) / len(relevant)
 
 
+# Fraction of the top k results that are relevant
+def precision_at_k(ranked_doc_ids: list, relevant: set, k: int) -> float:
+    return len(set(ranked_doc_ids[:k]) & relevant) / k
+
+
 # Discounted gain of the ranking, divided by the gain of a perfect ranking
 def ndcg_at_k(ranked_doc_ids: list, relevant: set, k: int) -> float:
     if not relevant:
@@ -50,6 +55,7 @@ def evaluate_ranking(ranked_doc_ids: list, relevant: set, k_values=DEFAULT_K_VAL
     for k in k_values:
         metrics[f"Recall@{k}"] = recall_at_k(ranked_doc_ids, relevant, k)
         metrics[f"nDCG@{k}"] = ndcg_at_k(ranked_doc_ids, relevant, k)
+        metrics[f"Precision@{k}"] = precision_at_k(ranked_doc_ids, relevant, k)
     metrics["MRR"] = reciprocal_rank(ranked_doc_ids, relevant)
     metrics["MAP"] = average_precision(ranked_doc_ids, relevant)
     return metrics
@@ -62,7 +68,7 @@ def trec_metrics(rankings: dict, qrels: dict, k_values=DEFAULT_K_VALUES) -> dict
     cutoffs = ",".join(str(k) for k in k_values)
     evaluator = pytrec_eval.RelevanceEvaluator(
         {qid: {doc_id: 1 for doc_id in rel} for qid, rel in qrels.items() if qid in rankings},
-        {f"ndcg_cut.{cutoffs}", f"recall.{cutoffs}", "recip_rank", "map"},
+        {f"ndcg_cut.{cutoffs}", f"recall.{cutoffs}", f"P.{cutoffs}", "recip_rank", "map"},
     )
     # trec_eval re-sorts by score, so pass scores that encode our exact rank order
     run = {qid: {doc_id: float(len(docs) - i) for i, doc_id in enumerate(docs)} for qid, docs in rankings.items()}
@@ -73,6 +79,7 @@ def trec_metrics(rankings: dict, qrels: dict, k_values=DEFAULT_K_VALUES) -> dict
         for k in k_values:
             row[f"Recall@{k}"] = m[f"recall_{k}"]
             row[f"nDCG@{k}"] = m[f"ndcg_cut_{k}"]
+            row[f"Precision@{k}"] = m[f"P_{k}"]
         row["MRR"] = m["recip_rank"]
         row["MAP"] = m["map"]
         per_query[qid] = row
@@ -131,7 +138,15 @@ def evaluate_verdict_accuracy(predictions: list, gold_verdicts: dict) -> dict:
         if pred["predicted_verdict"] == gold:
             correct[gold] += 1
     evaluated = sum(total.values())
+    # Rows are the true label, columns are what the model answered (UNKNOWN = unparseable)
+    confusion = {c: {p: 0 for p in classes + ["UNKNOWN"]} for c in classes}
+    for pred in predictions:
+        gold = gold_verdicts.get(str(pred["query_id"]))
+        if gold is not None:
+            answered = pred["predicted_verdict"] if pred["predicted_verdict"] in classes else "UNKNOWN"
+            confusion[gold][answered] += 1
     return {
+        "confusion": confusion,
         "accuracy": sum(correct.values()) / evaluated if evaluated else 0.0,
         "correct": sum(correct.values()),
         "evaluated": evaluated,

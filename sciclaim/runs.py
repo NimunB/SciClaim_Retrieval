@@ -158,7 +158,11 @@ def run_experiment(cfg: dict, verifier=None, runs_dir: Path = None) -> dict:
     for i, qid in enumerate(query_ids, start=1):
         start = time.perf_counter()
         out = verifier.verify(queries[qid]) if generating else verifier.search(queries[qid])
-        latencies.append(time.perf_counter() - start)
+        elapsed = time.perf_counter() - start
+        # A cached rewrite took no time now; add back the time it took when it was first generated
+        if out["rewrite"].get("from_cache"):
+            elapsed += out["rewrite"].get("rewrite_seconds", 0.0)
+        latencies.append(elapsed)
         statuses[out["rewrite"]["rewrite_status"]] += 1
         rankings[qid] = [str(r["doc_id"]) for r in out["results"]]
         scores[qid] = [r.get("cross_score", r["score"]) for r in out["results"]]

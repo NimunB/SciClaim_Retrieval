@@ -37,7 +37,7 @@ def test_single_hit_at_rank_two():
 # Nothing relevant retrieved scores zero everywhere
 def test_no_hits():
     m = evaluate_ranking(["x", "y"], {"a"}, k_values=(1,))
-    assert m == {"Recall@1": 0.0, "nDCG@1": 0.0, "MRR": 0.0, "MAP": 0.0}
+    assert m == {"Recall@1": 0.0, "nDCG@1": 0.0, "Precision@1": 0.0, "MRR": 0.0, "MAP": 0.0}
 
 
 def test_macro_average():
@@ -85,3 +85,15 @@ def test_verdict_accuracy():
     assert acc["accuracy"] == pytest.approx(1 / 3)
     assert acc["per_class_counts"]["SUPPORTS"] == {"correct": 1, "total": 1}
     assert acc["per_class_accuracy"]["REFUTES"] == 0.0
+    # The confusion table has one row per true label and counts unparseable answers separately
+    assert acc["confusion"]["REFUTES"]["SUPPORTS"] == 1
+    assert acc["confusion"]["NOT_ENOUGH_INFO"]["UNKNOWN"] == 1
+    assert sum(sum(row.values()) for row in acc["confusion"].values()) == 3
+
+
+# Precision counts relevant results among the top k, even when fewer than k were returned
+def test_precision_at_k():
+    from sciclaim.evaluation import precision_at_k
+
+    assert precision_at_k(["a", "x", "b"], {"a", "b"}, 3) == pytest.approx(2 / 3)
+    assert precision_at_k(["a"], {"a"}, 5) == pytest.approx(1 / 5)
