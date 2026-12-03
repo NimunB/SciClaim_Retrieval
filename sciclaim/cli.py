@@ -67,13 +67,18 @@ def cmd_index(args) -> None:
 def cmd_eval(args) -> None:
     from sciclaim.runs import run_experiment
 
-    cfg = config_from_args(args, generate=False)
+    from sciclaim.pipeline import merge_config
+    from sciclaim.runs import run_name
+
+    cfg = merge_config(config_from_args(args, generate=False))
     # Explicit command-line choices override the config file
-    for key in ("name", "split", "limit"):
+    for key in ("split", "limit"):
         if getattr(args, key) is not None:
             cfg[key] = getattr(args, key)
     if args.generate:
-        cfg.setdefault("generate", {})["enabled"] = True
+        cfg["generate"]["enabled"] = True
+    # Without an explicit name, a held-out or sampled run gets its own folder, so it never overwrites the test run
+    cfg["name"] = args.name or run_name(cfg)
     metrics = run_experiment(cfg)
 
     print(f"\n{metrics['name']}: {metrics['n_queries']} {metrics['split']} claims (scored with {metrics['metrics_backend']})")

@@ -27,6 +27,16 @@ def load_config(path) -> dict:
     return cfg
 
 
+# Folder name for a run: the config name, marked when it is not the full test set
+def run_name(cfg: dict) -> str:
+    name = cfg["name"]
+    if cfg["split"] != "test":
+        name += f"__{cfg['split']}"
+    if cfg["limit"]:
+        name += f"__limit{cfg['limit']}"
+    return name
+
+
 # Current commit, read straight from the .git folder so no git program is needed
 def current_commit() -> str:
     git_dir = config.REPO_ROOT / ".git"
@@ -168,7 +178,8 @@ def run_experiment(cfg: dict, verifier=None, runs_dir: Path = None) -> dict:
         scores[qid] = [r.get("cross_score", r["score"]) for r in out["results"]]
         if generating:
             evidence_ids = [str(r["doc_id"]) for r in out["evidence"]]
-            cited = cited_numbers(out["raw_output"])
+            # Count citations only in the reasoning: the required evidence summary lists [1], [2], [3] in every answer
+            cited = cited_numbers(f"{out.get('reasoning', '')} {out.get('counter_evidence', '')}")
             generations.append({
                 "query_id": qid,
                 "claim": queries[qid],
@@ -177,7 +188,7 @@ def run_experiment(cfg: dict, verifier=None, runs_dir: Path = None) -> dict:
                 "evidence_doc_ids": evidence_ids,
                 "evidence_texts": [d["text"] for d in out["evidence_texts"]],
                 "cited": cited,
-                # Valid means every citation points at a document that was actually provided
+                # Valid means the reasoning cites something, and every citation points at a document that was provided
                 "citations_valid": bool(cited) and all(1 <= n <= len(evidence_ids) for n in cited),
                 # True when at least one cited document is labelled relevant for this claim
                 "cites_relevant": any(1 <= n <= len(evidence_ids) and evidence_ids[n - 1] in qrels[qid] for n in cited),
