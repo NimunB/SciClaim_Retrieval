@@ -31,7 +31,7 @@ def load_causal_lm(model_name: str, allow_mps: bool = True):
 
 
 # Run one chat completion with greedy decoding, so the same input gives the same output
-def chat(tokenizer, model, messages: list, max_new_tokens: int, enable_thinking=None) -> str:
+def chat(tokenizer, model, messages: list, max_new_tokens: int, enable_thinking=None, repetition_penalty: float = None) -> str:
     import torch
 
     template_kwargs = {"tokenize": False, "add_generation_prompt": True}
@@ -46,13 +46,16 @@ def chat(tokenizer, model, messages: list, max_new_tokens: int, enable_thinking=
         prompt = tokenizer.apply_chat_template(messages, **template_kwargs)
 
     inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048).to(model.device)
+    generate_kwargs = {
+        "max_new_tokens": max_new_tokens,
+        "pad_token_id": tokenizer.pad_token_id,
+        "eos_token_id": tokenizer.eos_token_id,
+        "do_sample": False,
+    }
+    # Discourages the model from repeating itself; only some prompts ask for it
+    if repetition_penalty is not None:
+        generate_kwargs["repetition_penalty"] = repetition_penalty
     with torch.no_grad():
-        outputs = model.generate(
-            **inputs,
-            max_new_tokens=max_new_tokens,
-            pad_token_id=tokenizer.pad_token_id,
-            eos_token_id=tokenizer.eos_token_id,
-            do_sample=False,
-        )
+        outputs = model.generate(**inputs, **generate_kwargs)
     # Decode only the newly generated tokens, not the prompt
     return tokenizer.decode(outputs[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)

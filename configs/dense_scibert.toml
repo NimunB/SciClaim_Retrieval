@@ -1,0 +1,5 @@
+# Scientific-text encoder, dense retrieval only
+
+[retriever]
+type = "dense"
+dense_model = "pritamdeka/S-Scibert-snli-multinli-stsb"

@@ -216,6 +216,10 @@ data/processed/
 data/bm25_collection/
 data/bm25_index/
 data/dense_index/
+data/cache/
 
 # Local per-phase progress notes
 phase_logs/
+
+# Locally trained models (uploaded to Hugging Face Hub, never committed)
+models/

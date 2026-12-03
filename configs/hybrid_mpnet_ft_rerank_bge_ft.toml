@@ -1,0 +1,9 @@
+# Fine-tuned reranker on top of the fine-tuned retriever (the full retrieval stack)
+
+[retriever]
+type = "hybrid"
+dense_model = "models/mpnet-scifact"
+
+[rerank]
+enabled = true
+model = "models/bge-reranker-large-scifact"

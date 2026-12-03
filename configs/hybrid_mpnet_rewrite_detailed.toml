@@ -1,0 +1,10 @@
+# Query rewriting with Qwen3 and the detailed prompt
+
+[retriever]
+type = "hybrid"
+dense_model = "sentence-transformers/all-mpnet-base-v2"
+
+[rewrite]
+enabled = true
+model = "Qwen/Qwen3-1.7B"
+prompt = "detailed"

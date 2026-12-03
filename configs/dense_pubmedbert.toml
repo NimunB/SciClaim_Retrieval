@@ -1,0 +1,5 @@
+# Biomedical-text encoder, dense retrieval only
+
+[retriever]
+type = "dense"
+dense_model = "pritamdeka/PubMedBERT-mnli-snli-scinli-scitail-mednli-stsb"

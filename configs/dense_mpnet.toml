@@ -1,0 +1,5 @@
+# Larger general-purpose encoder, dense retrieval only
+
+[retriever]
+type = "dense"
+dense_model = "sentence-transformers/all-mpnet-base-v2"

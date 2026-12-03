@@ -1,0 +1,5 @@
+# BM25 + MiniLM, equal-weight score fusion
+
+[retriever]
+type = "hybrid"
+dense_model = "sentence-transformers/all-MiniLM-L6-v2"

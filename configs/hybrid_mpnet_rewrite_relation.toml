@@ -1,0 +1,10 @@
+# Query rewriting with Llama and the relation-preserving prompt (gated model: needs HF_TOKEN)
+
+[retriever]
+type = "hybrid"
+dense_model = "sentence-transformers/all-mpnet-base-v2"
+
+[rewrite]
+enabled = true
+model = "meta-llama/Llama-3.2-3B-Instruct"
+prompt = "relation"

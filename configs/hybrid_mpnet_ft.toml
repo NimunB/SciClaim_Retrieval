@@ -1,0 +1,5 @@
+# BM25 + fine-tuned MPNet
+
+[retriever]
+type = "hybrid"
+dense_model = "models/mpnet-scifact"

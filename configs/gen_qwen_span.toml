@@ -1,0 +1,14 @@
+# Verdicts from Qwen reading SpanBERT-selected evidence sentences
+
+[retriever]
+type = "hybrid"
+dense_model = "models/mpnet-scifact"
+
+[rerank]
+enabled = true
+model = "models/bge-reranker-large-scifact"
+
+[generate]
+enabled = true
+model = "Qwen/Qwen2.5-3B-Instruct"
+evidence = "span"

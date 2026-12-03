@@ -34,6 +34,14 @@ BM25_COLLECTION_FILE = BM25_COLLECTION_DIR / "collection.jsonl"
 BM25_INDEX_DIR = DATA_DIR / "bm25_index"
 DENSE_INDEX_ROOT = DATA_DIR / "dense_index"
 
+# Saved experiment runs are small and are committed to the repo
+RESULTS_DIR = REPO_ROOT / "results"
+RUNS_DIR = RESULTS_DIR / "runs"
+# Cached query rewrites, so each claim is only rewritten once per model and prompt
+REWRITE_CACHE_DIR = DATA_DIR / "cache" / "rewrites"
+# Locally trained models before they are uploaded
+MODELS_DIR = REPO_ROOT / "models"
+
 # Default models; each can be swapped with an environment variable
 DENSE_MODEL_NAME = os.getenv("DENSE_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2")
 RERANKER_MODEL_NAME = os.getenv("RERANKER_MODEL_NAME", "cross-encoder/ms-marco-MiniLM-L-6-v2")
@@ -46,10 +54,14 @@ def qrels_path(split: str) -> Path:
     return SCIFACT_DIR / "qrels" / f"{split}.tsv"
 
 
+# Turn a model name or path into a safe folder name
+def slugify(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "__", str(name)).strip("_")
+
+
 # Each dense model gets its own index folder, so several encoders can coexist
 def dense_index_dir(model_name: str) -> Path:
-    slug = re.sub(r"[^A-Za-z0-9._-]+", "__", model_name)
-    return DENSE_INDEX_ROOT / slug
+    return DENSE_INDEX_ROOT / slugify(model_name)
 
 
 # Pick the best available device: NVIDIA GPU, then Apple GPU, then CPU
@@ -61,3 +73,9 @@ def get_device() -> str:
     if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
         return "mps"
     return "cpu"
+
+
+# Models trained here are referred to by a repo-relative path; make that work from any folder
+def resolve_model(name: str) -> str:
+    local = REPO_ROOT / name
+    return str(local) if local.exists() else name

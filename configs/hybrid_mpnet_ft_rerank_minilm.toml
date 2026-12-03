@@ -1,0 +1,9 @@
+# Off-the-shelf reranker on top of the fine-tuned retriever
+
+[retriever]
+type = "hybrid"
+dense_model = "models/mpnet-scifact"
+
+[rerank]
+enabled = true
+model = "cross-encoder/ms-marco-MiniLM-L-6-v2"

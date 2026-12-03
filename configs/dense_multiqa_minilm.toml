@@ -1,0 +1,5 @@
+# Encoder trained for question answering, dense retrieval only
+
+[retriever]
+type = "dense"
+dense_model = "sentence-transformers/multi-qa-MiniLM-L6-cos-v1"

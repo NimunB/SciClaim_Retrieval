@@ -1,0 +1,5 @@
+# Fine-tuned MPNet, dense retrieval only
+
+[retriever]
+type = "dense"
+dense_model = "models/mpnet-scifact"

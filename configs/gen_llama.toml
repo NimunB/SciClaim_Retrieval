@@ -1,0 +1,14 @@
+# Verdicts from Llama (gated model: needs HF_TOKEN)
+
+[retriever]
+type = "hybrid"
+dense_model = "models/mpnet-scifact"
+
+[rerank]
+enabled = true
+model = "models/bge-reranker-large-scifact"
+
+[generate]
+enabled = true
+model = "meta-llama/Llama-3.2-3B-Instruct"
+evidence = "full"

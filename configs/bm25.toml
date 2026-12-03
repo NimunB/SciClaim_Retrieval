@@ -1,0 +1,4 @@
+# Keyword search only; nDCG@10 should match the published 0.679
+
+[retriever]
+type = "bm25"
