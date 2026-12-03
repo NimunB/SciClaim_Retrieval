@@ -1,5 +1,6 @@
 import json
 import re
+import time
 
 from sciclaim.config import REWRITE_CACHE_DIR, REWRITE_MODEL_NAME, slugify
 from sciclaim.data import normalize_bm25_query, normalize_dense_query
@@ -260,8 +261,8 @@ def rewrite_and_normalize_claim(claim: str, tokenizer, model, prompt: str = "det
     try:
         rewritten = rewrite_query_dual(claim, tokenizer, model, prompt)
         status = "success"
-    except Exception as exc:
-        # Fail open: a bad rewrite must never stop the pipeline
+    except ValueError as exc:
+        # Unusable model output falls back to the claim; real errors such as running out of memory still stop the run
         rewritten = {"sparse_query": claim, "dense_query": claim, "raw_output": f"[rewrite-fallback] {type(exc).__name__}: {exc}"}
         status = "fallback"
     return {
@@ -299,12 +300,16 @@ class Rewriter:
 
     def rewrite(self, claim: str) -> dict:
         if claim in self.cache:
-            return self.cache[claim]
+            # from_cache tells the caller to add the recorded time back when reporting latency
+            return {**self.cache[claim], "from_cache": True}
         self.load()
+        start = time.perf_counter()
         row = rewrite_and_normalize_claim(claim, *self.loaded, prompt=self.prompt)
+        # Stored with the rewrite so cached runs can still report a realistic latency
+        row["rewrite_seconds"] = time.perf_counter() - start
         if self.use_cache:
             self.cache[claim] = row
             self.cache_path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.cache_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
-        return row
+        return {**row, "from_cache": False}

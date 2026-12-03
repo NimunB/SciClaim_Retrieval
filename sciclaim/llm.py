@@ -45,7 +45,8 @@ def chat(tokenizer, model, messages: list, max_new_tokens: int, enable_thinking=
         template_kwargs.pop("enable_thinking", None)
         prompt = tokenizer.apply_chat_template(messages, **template_kwargs)
 
-    inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048).to(model.device)
+    # The chat template has already added any special tokens, so the tokenizer must not add them again
+    inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048, add_special_tokens=False).to(model.device)
     generate_kwargs = {
         "max_new_tokens": max_new_tokens,
         "pad_token_id": tokenizer.pad_token_id,

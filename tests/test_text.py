@@ -35,6 +35,9 @@ def test_extract_verdict():
     assert extract_verdict("Verdict: SUPPORTS\nReasoning: ...") == "SUPPORTS"
     assert extract_verdict("verdict:  not enough info") == "NOT_ENOUGH_INFO"
     assert extract_verdict("I think it is true") == "UNKNOWN"
+    # Bold labels and underscores are common in model output and must still parse
+    assert extract_verdict("Verdict: **REFUTES**") == "REFUTES"
+    assert extract_verdict("Verdict: NOT_ENOUGH_INFO") == "NOT_ENOUGH_INFO"
 
 
 def test_extract_section():

@@ -52,7 +52,8 @@ def build_generation_messages(claim: str, top_docs: list) -> list:
 
 # Read the verdict label from the model output; UNKNOWN means it could not be parsed
 def extract_verdict(raw_output: str) -> str:
-    match = re.search(r"Verdict:\s*(SUPPORTS|REFUTES|NOT ENOUGH INFO)", raw_output, flags=re.IGNORECASE)
+    # Models sometimes bold the label or join the words with underscores; both still count
+    match = re.search(r"Verdict:[\s*]*(SUPPORTS|REFUTES|NOT[ _]ENOUGH[ _]INFO)", raw_output, flags=re.IGNORECASE)
     if not match:
         return "UNKNOWN"
     return match.group(1).strip().upper().replace(" ", "_")
