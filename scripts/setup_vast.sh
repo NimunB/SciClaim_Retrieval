@@ -44,4 +44,4 @@ fi
 # Download SciFact, verify it, and build the BM25 and dense indexes
 uv run sciclaim index
 
-echo "[setup] Done. Try:  uv run sciclaim eval --retriever bm25 --no-rewrite --no-rerank"
+echo "[setup] Done. Try:  uv run sciclaim eval --config configs/bm25.toml"
