@@ -5,7 +5,7 @@ seed = 42
 
 [retriever]
 type = "hybrid"
-dense_model = "models/mpnet-scifact"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
 fusion = "weighted"
 alpha = 0.5
 k = 20
@@ -17,7 +17,7 @@ prompt = "detailed"
 
 [rerank]
 enabled = true
-model = "BAAI/bge-reranker-large"
+model = "BAAI/bge-reranker-large@55611d7bca2a7133960a6d3b71e083071bbfc312"
 
 [generate]
 enabled = false

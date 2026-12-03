@@ -5,7 +5,7 @@ seed = 42
 
 [retriever]
 type = "hybrid"
-dense_model = "models/mpnet-scifact"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
 fusion = "weighted"
 alpha = 0.5
 k = 20
@@ -17,7 +17,7 @@ prompt = "detailed"
 
 [rerank]
 enabled = true
-model = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+model = "cross-encoder/ms-marco-MiniLM-L-6-v2@233902d25c440f23af6f7d6e94d2946bac0bee0a"
 
 [generate]
 enabled = false

@@ -5,14 +5,14 @@ seed = 42
 
 [retriever]
 type = "dense"
-dense_model = "sentence-transformers/all-MiniLM-L6-v2"
+dense_model = "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 fusion = "weighted"
 alpha = 0.5
 k = 20
 
 [rewrite]
 enabled = true
-model = "Qwen/Qwen3-1.7B"
+model = "Qwen/Qwen3-1.7B@70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
 prompt = "detailed"
 
 [rerank]

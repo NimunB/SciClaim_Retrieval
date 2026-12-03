@@ -5,14 +5,14 @@ seed = 42
 
 [retriever]
 type = "hybrid"
-dense_model = "sentence-transformers/all-mpnet-base-v2"
+dense_model = "sentence-transformers/all-mpnet-base-v2@e8c3b32edf5434bc2275fc9bab85f82640a19130"
 fusion = "weighted"
 alpha = 0.5
 k = 20
 
 [rewrite]
 enabled = true
-model = "meta-llama/Llama-3.2-3B-Instruct"
+model = "meta-llama/Llama-3.2-3B-Instruct@0cb88a4f764b7a12671c53f0838cd831a0843b95"
 prompt = "relation"
 
 [rerank]

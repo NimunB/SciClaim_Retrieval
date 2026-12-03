@@ -5,7 +5,7 @@ seed = 42
 
 [retriever]
 type = "dense"
-dense_model = "models/mpnet-scifact"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
 fusion = "weighted"
 alpha = 0.5
 k = 20

@@ -5,7 +5,7 @@ seed = 42
 
 [retriever]
 type = "dense"
-dense_model = "pritamdeka/PubMedBERT-mnli-snli-scinli-scitail-mednli-stsb"
+dense_model = "pritamdeka/PubMedBERT-mnli-snli-scinli-scitail-mednli-stsb@5569d97eb3ac913760a8db31d8055dab2f616de4"
 fusion = "weighted"
 alpha = 0.5
 k = 20

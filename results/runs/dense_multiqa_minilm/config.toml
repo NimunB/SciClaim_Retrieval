@@ -5,7 +5,7 @@ seed = 42
 
 [retriever]
 type = "dense"
-dense_model = "sentence-transformers/multi-qa-MiniLM-L6-cos-v1"
+dense_model = "sentence-transformers/multi-qa-MiniLM-L6-cos-v1@b207367332321f8e44f96e224ef15bc607f4dbf0"
 fusion = "weighted"
 alpha = 0.5
 k = 20
