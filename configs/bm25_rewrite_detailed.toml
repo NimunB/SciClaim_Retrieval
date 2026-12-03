@@ -1,0 +1,9 @@
+# Rewriting applied to keyword search alone
+
+[retriever]
+type = "bm25"
+
+[rewrite]
+enabled = true
+model = "Qwen/Qwen3-1.7B"
+prompt = "detailed"

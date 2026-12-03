@@ -1,0 +1,9 @@
+# Off-the-shelf BGE reranker (large), the direct control for the fine-tuned one
+
+[retriever]
+type = "hybrid"
+dense_model = "models/mpnet-scifact"
+
+[rerank]
+enabled = true
+model = "BAAI/bge-reranker-large"

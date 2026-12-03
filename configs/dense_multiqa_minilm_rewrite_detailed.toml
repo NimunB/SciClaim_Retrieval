@@ -1,0 +1,10 @@
+# Dense retrieval with the rewritten query, to pair with the run without rewriting
+
+[retriever]
+type = "dense"
+dense_model = "sentence-transformers/multi-qa-MiniLM-L6-cos-v1"
+
+[rewrite]
+enabled = true
+model = "Qwen/Qwen3-1.7B"
+prompt = "detailed"

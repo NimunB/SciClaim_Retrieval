@@ -1,0 +1,10 @@
+# Dense retrieval with the rewritten query, to pair with the run without rewriting
+
+[retriever]
+type = "dense"
+dense_model = "pritamdeka/PubMedBERT-mnli-snli-scinli-scitail-mednli-stsb"
+
+[rewrite]
+enabled = true
+model = "Qwen/Qwen3-1.7B"
+prompt = "detailed"

@@ -13,11 +13,21 @@ START, END = "<!-- results:start -->", "<!-- results:end -->"
 
 # Rows appear in this order; runs not listed here are added at the end alphabetically
 ORDER = [
-    "bm25", "dense_minilm", "dense_mpnet", "dense_multiqa_minilm", "dense_scibert", "dense_pubmedbert", "dense_mpnet_ft",
+    # Keyword search
+    "bm25", "bm25_rewrite_detailed",
+    # Embedding models, each without and with rewriting
+    "dense_minilm", "dense_minilm_rewrite_detailed", "dense_mpnet", "dense_mpnet_rewrite_detailed",
+    "dense_multiqa_minilm", "dense_multiqa_minilm_rewrite_detailed", "dense_scibert", "dense_scibert_rewrite_detailed",
+    "dense_pubmedbert", "dense_pubmedbert_rewrite_detailed", "dense_mpnet_ft",
+    # Hybrid retrieval and fusion
     "hybrid_minilm", "hybrid_mpnet", "hybrid_mpnet_rrf", "hybrid_mpnet_ft",
+    # Query rewriting on hybrid retrieval
     "hybrid_mpnet_rewrite_short", "hybrid_mpnet_rewrite_detailed", "hybrid_mpnet_rewrite_relation",
-    "hybrid_mpnet_rerank_minilm", "hybrid_mpnet_ft_rerank_minilm", "hybrid_mpnet_ft_rerank_bge_ft",
-    "gen_qwen", "gen_llama", "gen_qwen_span",
+    # Reranking
+    "hybrid_mpnet_rerank_minilm", "hybrid_mpnet_ft_rerank_minilm",
+    "hybrid_mpnet_ft_rerank_bge_base", "hybrid_mpnet_ft_rerank_bge_large", "hybrid_mpnet_ft_rerank_bge_ft",
+    # Verdict generation
+    "gen_qwen", "gen_llama", "gen_qwen_span", "gen_llama_span",
 ]
 
 
