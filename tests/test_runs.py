@@ -69,3 +69,27 @@ def test_citations_come_from_reasoning(tmp_path):
     assert metrics["verdict"]["citations_valid_rate"] == 1.0
     assert metrics["verdict"]["cites_relevant_rate"] == 0.0
     assert sum(sum(r.values()) for r in metrics["verdict"]["confusion"].values()) == 10
+
+
+# A stand-in rewriter that records whether its model was loaded
+class StubRewriter:
+    def __init__(self, cache):
+        self.cache, self.loads = cache, 0
+
+    def load(self):
+        self.loads += 1
+
+
+# The rewriting model loads before timing starts, and only when some claim still needs rewriting
+@needs_data
+def test_rewriter_loads_before_timing_only_when_needed(tmp_path):
+    from sciclaim.data import load_queries, query_ids_for_split
+
+    ids, qrels = query_ids_for_split("test")
+    queries = load_queries(config.QUERIES_PATH)
+    lookup = {queries[q]: q for q in ids}
+    for name, cache, expected_loads in (("uncached", {}, 1), ("cached", {claim: {} for claim in lookup}, 0)):
+        verifier = StubVerifier(qrels, lookup, 0)
+        verifier.rewriter = StubRewriter(cache)
+        run_experiment({"name": name, "limit": 5}, verifier=verifier, runs_dir=tmp_path)
+        assert verifier.rewriter.loads == expected_loads

@@ -163,6 +163,11 @@ def run_experiment(cfg: dict, verifier=None, runs_dir: Path = None) -> dict:
 
         gold_verdicts = load_gold_verdicts(config.QUERIES_PATH)
 
+    # Load the rewriting model before timing starts, so loading never counts as latency; a fully cached run still skips it
+    rewriter = getattr(verifier, "rewriter", None)
+    if rewriter is not None and any(queries[qid] not in rewriter.cache for qid in query_ids):
+        rewriter.load()
+
     rankings, scores, generations, latencies = {}, {}, [], []
     statuses = {"success": 0, "fallback": 0, "off": 0}
     for i, qid in enumerate(query_ids, start=1):
