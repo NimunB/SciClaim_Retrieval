@@ -287,11 +287,11 @@ def chart_curves(plt, series: list, cutoffs: list, title: str, n: int, out: Path
         for entry, colour in zip(series, SERIES_COLOURS):
             # Evenly spaced positions, so k=1, 3, 5 are not squeezed together by k=20
             ax.plot(range(len(cutoffs)), entry[metric], color=colour, linewidth=2, marker="o", markersize=6, markeredgecolor="white", markeredgewidth=1.5, label=entry["label"])
-        # The final value is written at the end of each line, in the line's colour so nudged labels stay matched
+        # The final value is written at the end of each line; labels that would overlap are moved apart
         low, high = ax.get_ylim()
         finals = [entry[metric][-1] for entry in series]
-        for value, y, colour in zip(finals, spread_labels(finals, 0.055 * (high - low)), SERIES_COLOURS):
-            ax.annotate(f"{value:.3f}", (len(cutoffs) - 1, y), xytext=(8, 0), textcoords="offset points", va="center", fontsize=9, fontweight="bold", color=colour)
+        for value, y in zip(finals, spread_labels(finals, 0.055 * (high - low))):
+            ax.annotate(f"{value:.3f}", (len(cutoffs) - 1, y), xytext=(8, 0), textcoords="offset points", va="center", fontsize=9, color=TEXT)
         ax.set_ylim(low, high)
         ax.set_title(f"{metric}@k", loc="left", fontsize=11, color=TEXT)
         ax.set_xticks(range(len(cutoffs)))
@@ -329,8 +329,11 @@ def style_plain(ax) -> None:
 def chart_latency(plt, points: list, n: int, out: Path) -> None:
     fig, ax = plt.subplots(figsize=(9, 5))
     ax.scatter([p["seconds"] for p in points], [p["quality"] for p in points], s=70, color=BLUE, edgecolor="white", linewidth=2, zorder=3)
+    # Points in the slower half are labelled to their left, so no label runs past the right edge
+    middle = (min(p["seconds"] for p in points) * max(p["seconds"] for p in points)) ** 0.5
     for p in points:
-        ax.annotate(p["label"], (p["seconds"], p["quality"]), xytext=(8, 6), textcoords="offset points", fontsize=9, color=TEXT)
+        on_right = p["seconds"] > middle
+        ax.annotate(p["label"], (p["seconds"], p["quality"]), xytext=(-8 if on_right else 8, 6), textcoords="offset points", ha="right" if on_right else "left", fontsize=9, color=TEXT)
     # Stages differ in time by orders of magnitude, so the time axis is logarithmic
     ax.set_xscale("log")
     ax.set_xlabel("Seconds per claim (log scale)", fontsize=10, color=MUTED)
@@ -409,7 +412,9 @@ def chart_fusion(plt, panels: list, out: Path) -> None:
         if panel["rrf"] is not None:
             # Rank fusion has no weight to tune, so it is drawn as a reference level
             ax.axhline(panel["rrf"], color=MUTED, linewidth=1)
-            ax.annotate(f"rank fusion: {panel['rrf']:.3f}", (0.0, panel["rrf"]), xytext=(2, 4), textcoords="offset points", fontsize=9, color=MUTED)
+            # The label goes at the end where the curve is further from the reference line, so the two do not collide
+            at_left = abs(panel["scores"][0] - panel["rrf"]) >= abs(panel["scores"][-1] - panel["rrf"])
+            ax.annotate(f"rank fusion: {panel['rrf']:.3f}", (panel["alphas"][0] if at_left else panel["alphas"][-1], panel["rrf"]), xytext=(2 if at_left else -2, 4), textcoords="offset points", ha="left" if at_left else "right", fontsize=9, color=MUTED)
         ax.set_xlabel("Weight on keyword search (0 = embeddings only, 1 = keyword only)", fontsize=9, color=MUTED)
         ax.set_ylabel("Held-out nDCG@10", fontsize=9, color=MUTED)
         ax.set_title(f"Fusion weight, BM25 + {panel['model']} ({panel['n']} held-out claims)", loc="left", fontsize=11, color=TEXT)
