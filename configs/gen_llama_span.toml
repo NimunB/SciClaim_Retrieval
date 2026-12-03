@@ -2,13 +2,14 @@
 
 [retriever]
 type = "hybrid"
-dense_model = "nimunb/mpnet-scifact@4e71bfce6441f889e40fbdbee09dd66dbb715dfa"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
 
 [rerank]
 enabled = true
-model = "nimunb/bge-reranker-large-scifact@c512f0445ee440c5da969a9d364be3fb69f4cf33"
+model = "nimunb/bge-reranker-large-scifact@282b2721dc43bf1fcf45963c0e87582c595d7c2c"
 
 [generate]
 enabled = true
-model = "meta-llama/Llama-3.2-3B-Instruct"
+model = "meta-llama/Llama-3.2-3B-Instruct@0cb88a4f764b7a12671c53f0838cd831a0843b95"
 evidence = "span"
+span_model = "mrm8488/spanbert-finetuned-squadv2@ef9daa74e4abb60e04be258218649d2b02b7dfaf"

@@ -2,8 +2,8 @@
 
 [retriever]
 type = "hybrid"
-dense_model = "nimunb/mpnet-scifact@4e71bfce6441f889e40fbdbee09dd66dbb715dfa"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
 
 [rerank]
 enabled = true
-model = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+model = "cross-encoder/ms-marco-MiniLM-L-6-v2@233902d25c440f23af6f7d6e94d2946bac0bee0a"

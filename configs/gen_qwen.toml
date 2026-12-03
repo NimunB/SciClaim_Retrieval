@@ -2,13 +2,13 @@
 
 [retriever]
 type = "hybrid"
-dense_model = "nimunb/mpnet-scifact@4e71bfce6441f889e40fbdbee09dd66dbb715dfa"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
 
 [rerank]
 enabled = true
-model = "nimunb/bge-reranker-large-scifact@c512f0445ee440c5da969a9d364be3fb69f4cf33"
+model = "nimunb/bge-reranker-large-scifact@282b2721dc43bf1fcf45963c0e87582c595d7c2c"
 
 [generate]
 enabled = true
-model = "Qwen/Qwen2.5-3B-Instruct"
+model = "Qwen/Qwen2.5-3B-Instruct@aa8e72537993ba99e69dfaafa59ed015b17504d1"
 evidence = "full"
