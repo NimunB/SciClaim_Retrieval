@@ -1,0 +1,28 @@
+name = "hybrid_mpnet_ft_rerank_bge_base"
+split = "test"
+limit = 0
+seed = 42
+
+[retriever]
+type = "hybrid"
+dense_model = "models/mpnet-scifact"
+fusion = "weighted"
+alpha = 0.5
+k = 20
+
+[rewrite]
+enabled = false
+model = "Qwen/Qwen3-1.7B"
+prompt = "detailed"
+
+[rerank]
+enabled = true
+model = "BAAI/bge-reranker-base"
+
+[generate]
+enabled = false
+model = "Qwen/Qwen2.5-3B-Instruct"
+evidence_docs = 3
+evidence = "full"
+evidence_chars = 1000
+span_model = "mrm8488/spanbert-finetuned-squadv2"
