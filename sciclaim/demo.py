@@ -1,0 +1,133 @@
+import html
+
+# Colour, background and label for each verdict badge
+VERDICT_STYLE = {
+    "SUPPORTS": ("#1e7e34", "#e6f4ea", "✓  SUPPORTS"),
+    "REFUTES": ("#c62828", "#fce8e6", "✗  REFUTES"),
+    "NOT_ENOUGH_INFO": ("#e65100", "#fff3e0", "?  NOT ENOUGH INFO"),
+    "UNKNOWN": ("#616161", "#f5f5f5", "–  UNKNOWN"),
+}
+
+CUSTOM_CSS = """
+#claim_input textarea { font-size: 1.05em; }
+#verify_btn { min-height: 84px; font-size: 1.1em; }
+"""
+
+EXAMPLE_CLAIMS = [
+    ["Smoking causes lung cancer."],
+    ["Vitamin D supplementation reduces the risk of influenza."],
+    ["Aspirin reduces the risk of cardiovascular disease."],
+    ["CRISPR-Cas9 can be used to edit the human germline."],
+    ["Exercise has no effect on cognitive function in elderly adults."],
+]
+
+INTRO = """
+# SciClaim Verifier
+**Verify scientific claims against the [SciFact](https://github.com/allenai/scifact) corpus.**
+
+Enter a scientific claim. The system retrieves the most relevant abstracts with hybrid
+BM25 + dense retrieval, reranks them with a cross-encoder, and generates a cited verdict.
+"""
+
+
+# Model and corpus text is untrusted, so escape it before placing it in the page
+def safe(text: str) -> str:
+    return html.escape(text or "").replace("\n", "<br>")
+
+
+# The large coloured verdict label at the top of the result
+def verdict_badge(verdict: str) -> str:
+    color, bg, label = VERDICT_STYLE.get(verdict, VERDICT_STYLE["UNKNOWN"])
+    return (
+        f'<div style="display:inline-block; padding:14px 36px; border-radius:10px; '
+        f'background:{bg}; border:2.5px solid {color}; color:{color}; '
+        f'font-size:1.45em; font-weight:700; letter-spacing:0.04em; '
+        f'font-family:system-ui,sans-serif;">{label}</div>'
+    )
+
+
+# A collapsible block with a title; content must already be safe HTML
+def section(title: str, content: str, is_open: bool = True) -> str:
+    return (
+        f'<details {"open" if is_open else ""} style="border:1px solid #e8e8e8; border-radius:10px; '
+        f'padding:0; margin-bottom:12px; overflow:hidden;">'
+        f'<summary style="padding:12px 18px; font-weight:600; font-size:1em; '
+        f'cursor:pointer; background:#f7f7f7; font-family:system-ui,sans-serif; '
+        f'list-style:none; display:flex; justify-content:space-between;">'
+        f'{title}<span style="color:#aaa;">▾</span></summary>'
+        f'<div style="padding:14px 18px; font-family:system-ui,sans-serif; '
+        f'line-height:1.65; color:#333; font-size:0.97em;">{content}</div>'
+        f'</details>'
+    )
+
+
+# One card per evidence document, numbered to match the [n] citations
+def doc_cards(evidence: list, corpus: dict) -> str:
+    if not evidence:
+        return "<p style='color:#888;'>No documents retrieved.</p>"
+    parts = []
+    for rank, row in enumerate(evidence, start=1):
+        doc_id = str(row["doc_id"])
+        text = corpus.get(doc_id, {}).get("raw_text", "")
+        snippet = text[:420] + ("…" if len(text) > 420 else "")
+        # Show the reranker score when reranking ran, and the retrieval score always
+        scores = f'Retrieval: {row.get("score", 0.0):.4f}'
+        if "cross_score" in row:
+            scores = f'Cross-encoder: {row["cross_score"]:.4f}&nbsp;|&nbsp;' + scores
+        parts.append(
+            f'<div style="border:1px solid #e0e0e0; border-radius:8px; '
+            f'padding:12px 16px; margin-bottom:10px; background:#fafafa;">'
+            f'<div style="margin-bottom:6px;">'
+            f'<span style="font-size:1.05em; font-weight:700; color:#1a73e8;">[{rank}]</span>'
+            f'&nbsp;&nbsp;<span style="color:#444; font-weight:600;">Doc {safe(doc_id)}</span>'
+            f'&nbsp;&nbsp;<span style="color:#888; font-size:0.86em;">{scores}</span>'
+            f'</div>'
+            f'<div style="color:#555; line-height:1.6; font-size:0.93em;">{safe(snippet)}</div>'
+            f'</div>'
+        )
+    return "\n".join(parts)
+
+
+# Turn one pipeline result into the HTML shown under the input box
+def render_result(result: dict, corpus: dict) -> str:
+    return (
+        f'<div style="text-align:center; padding:20px 0 16px 0;">{verdict_badge(result["verdict"])}</div>'
+        + section("Evidence Summary", safe(result.get("evidence_summary")) or "No evidence summary generated.")
+        + section("Reasoning", safe(result.get("reasoning")) or "No reasoning generated.")
+        + section("Counter Evidence", safe(result.get("counter_evidence")) or "None", is_open=False)
+        + section("Evidence Documents", doc_cards(result["evidence"], corpus), is_open=False)
+    )
+
+
+# Build the Gradio page around an already-loaded pipeline
+def build_demo(verifier):
+    import gradio as gr
+
+    # Runs the pipeline for one claim; errors are shown in the page, not raised
+    def run_claim(claim: str) -> str:
+        claim = (claim or "").strip()
+        if not claim:
+            return '<p style="color:#999; text-align:center; padding:24px;">Enter a scientific claim above and click <b>Verify Claim</b>.</p>'
+        try:
+            return render_result(verifier.verify(claim), verifier.corpus)
+        except Exception as exc:
+            return f'<p style="color:#c62828; padding:12px;"><b>Pipeline error:</b> {safe(type(exc).__name__)}: {safe(str(exc))}</p>'
+
+    with gr.Blocks(theme=gr.themes.Soft(), css=CUSTOM_CSS, title="SciClaim Verifier") as demo:
+        gr.Markdown(INTRO)
+        with gr.Row(equal_height=True):
+            claim_input = gr.Textbox(label="Scientific Claim", placeholder="e.g. Smoking causes lung cancer.", lines=3, scale=5, elem_id="claim_input")
+            verify_btn = gr.Button("Verify Claim", variant="primary", scale=1, elem_id="verify_btn")
+        gr.Examples(examples=EXAMPLE_CLAIMS, inputs=claim_input, label="Example claims (click to load)")
+        result_out = gr.HTML()
+        # The button and the Enter key both run the same function
+        verify_btn.click(fn=run_claim, inputs=[claim_input], outputs=[result_out])
+        claim_input.submit(fn=run_claim, inputs=[claim_input], outputs=[result_out])
+    return demo
+
+
+# Start the web server; 0.0.0.0 makes it reachable through a forwarded port on a rented machine
+def launch(verifier, port: int = 7860) -> None:
+    demo = build_demo(verifier)
+    demo.queue()
+    demo.launch(server_name="0.0.0.0", server_port=port, share=False)
