@@ -58,6 +58,8 @@ def write_model_card(model_dir: Path, title: str, base_model: str, description: 
         "",
         description,
         "",
+        "Trained for a scientific claim verification project leveraging RAG and fine-tuning.",
+        "",
         "## Training settings",
         "",
     ]
