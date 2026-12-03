@@ -4,7 +4,7 @@ base_model = "BAAI/bge-reranker-large"
 output_dir = "models/bge-reranker-large-scifact"
 dense_model = "models/mpnet-scifact"
 # Set this to the best epoch reported by step 1
-epochs = 2
+epochs = 1
 learning_rate = 1e-5
 batch_size = 2
 gradient_accumulation_steps = 4

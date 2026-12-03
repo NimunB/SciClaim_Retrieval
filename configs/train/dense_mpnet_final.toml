@@ -3,7 +3,7 @@ name = "mpnet-scifact"
 base_model = "sentence-transformers/all-mpnet-base-v2"
 output_dir = "models/mpnet-scifact"
 # Set this to the chosen_epoch reported by step 1
-epochs = 2
+epochs = 3
 learning_rate = 2e-5
 batch_size = 16
 warmup_ratio = 0.1
