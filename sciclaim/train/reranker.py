@@ -1,5 +1,4 @@
 import random
-from pathlib import Path
 
 from sciclaim import config
 from sciclaim.evaluation import ndcg_at_k
@@ -35,9 +34,9 @@ def retrieve_candidates(cfg: dict, data: dict, query_ids: list) -> dict:
     from sciclaim.retrieval.hybrid import HybridRetriever
 
     prepare_indexes(cfg["dense_model"])
-    pool = max(cfg["k"], cfg["negative_pool_k"])
-    hybrid = HybridRetriever(BM25Retriever(), DenseRetriever(cfg["dense_model"]), alpha=cfg["alpha"], k_bm25=pool, k_dense=pool)
-    return {qid: hybrid.retrieve(data["queries"][qid], k=pool) for qid in query_ids}
+    # Each retriever returns its top k, as at evaluation time; fusing two lists can give up to 2k documents
+    hybrid = HybridRetriever(BM25Retriever(), DenseRetriever(cfg["dense_model"]), alpha=cfg["alpha"], k_bm25=cfg["k"], k_dense=cfg["k"])
+    return {qid: hybrid.retrieve(data["queries"][qid], k=max(cfg["k"], cfg["negative_pool_k"])) for qid in query_ids}
 
 
 # Build (claim, relevant document, non-relevant document) training triples

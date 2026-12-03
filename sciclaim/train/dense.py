@@ -1,5 +1,4 @@
 import shutil
-from pathlib import Path
 
 from sciclaim import config
 from sciclaim.evaluation import evaluate_ranking, macro_average
@@ -46,6 +45,8 @@ def train_dense(overrides: dict) -> dict:
     data = load_training_data(cfg["use_all_train"])
     output_dir = config.REPO_ROOT / cfg["output_dir"]
     checkpoint_dir = output_dir / "checkpoints"
+    # Checkpoints left by an interrupted earlier run would be mistaken for this run's epochs
+    shutil.rmtree(checkpoint_dir, ignore_errors=True)
 
     # One training pair per (claim, relevant abstract)
     anchors, positives = [], []
@@ -95,13 +96,16 @@ def train_dense(overrides: dict) -> dict:
     else:
         best_path = checkpoints[-1]
 
-    # Copy the chosen epoch to the output folder and drop the intermediate checkpoints
-    final_dir = output_dir / "final"
-    shutil.copytree(best_path, final_dir, dirs_exist_ok=True)
+    # Keep the chosen epoch's model files; the optimiser state and trainer bookkeeping are not part of the model
+    trainer_only = shutil.ignore_patterns("optimizer.pt", "scheduler.pt", "scaler.pt", "rng_state*.pth", "trainer_state.json", "training_args.bin")
+    for item in best_path.iterdir():
+        if item.is_dir():
+            shutil.copytree(item, output_dir / item.name, ignore=trainer_only, dirs_exist_ok=True)
+        elif not trainer_only(str(best_path), [item.name]):
+            shutil.copy2(item, output_dir / item.name)
     shutil.rmtree(checkpoint_dir)
-    for item in final_dir.iterdir():
-        shutil.move(str(item), str(output_dir / item.name))
-    final_dir.rmdir()
+    # An index built from an earlier version of this model would silently give stale results
+    shutil.rmtree(config.dense_index_dir(cfg["output_dir"]), ignore_errors=True)
 
     record = {
         "settings": cfg,
