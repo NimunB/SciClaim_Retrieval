@@ -5,6 +5,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RUNS_DIR = REPO_ROOT / "results" / "runs"
+TRAINING_DIR = REPO_ROOT / "results" / "training"
+TUNING_DIR = REPO_ROOT / "results" / "tuning"
 CHARTS_DIR = REPO_ROOT / "results" / "charts"
 
 # Series colours in a fixed order that stays distinguishable for colour-blind readers
@@ -48,6 +50,18 @@ CURVE_ROWS = [
     ("hybrid_minilm", "Hybrid MiniLM"),
     ("hybrid_mpnet_ft", "Hybrid MPNet, fine-tuned"),
 ]
+
+# Quality against time: the retrieval stack built up one stage at a time
+LATENCY_ROWS = [
+    ("bm25", "BM25"),
+    ("dense_mpnet_ft", "Dense"),
+    ("hybrid_mpnet_ft", "Hybrid"),
+    ("hybrid_mpnet_ft_rerank_minilm", "Hybrid + MiniLM reranker"),
+    ("hybrid_mpnet_ft_rerank_bge_base", "Hybrid + BGE base"),
+    ("hybrid_mpnet_ft_rerank_bge_large", "Hybrid + BGE large"),
+    ("hybrid_mpnet_ft_rerank_bge_ft", "Hybrid + BGE large, fine-tuned"),
+]
+VERDICT_LABELS = [("SUPPORTS", "Supports"), ("REFUTES", "Refutes"), ("NOT_ENOUGH_INFO", "Not enough info"), ("UNKNOWN", "Unparseable")]
 
 # Chart 3: each retriever without and with query rewriting
 REWRITE_ROWS = [
@@ -122,6 +136,58 @@ def curve_data(runs: dict, rows: list, cutoffs: list) -> list:
             ranking = runs[name]["ranking"]
             series.append({"label": label, "nDCG": [ranking[f"nDCG@{k}"]["mean"] for k in cutoffs], "Recall": [ranking[f"Recall@{k}"]["mean"] for k in cutoffs]})
     return series
+
+
+# One point per run: seconds per claim and the quality of its top three results
+def latency_data(runs: dict) -> list:
+    return [{"label": label, "seconds": runs[name]["latency_seconds"]["mean"], "quality": runs[name]["ranking"]["nDCG@3"]["mean"]} for name, label in LATENCY_ROWS if name in runs]
+
+
+# For each verdict run: counts of (true label, answered label), as rows of the true label
+def confusion_data(runs: dict) -> list:
+    panels = []
+    for name, label in VERDICT_RUNS:
+        confusion = runs.get(name, {}).get("verdict", {}).get("confusion")
+        if confusion:
+            rows = [[confusion[gold][answered] for answered, _ in VERDICT_LABELS] for gold, _ in VERDICT_LABELS[:3]]
+            panels.append({"label": label, "rows": rows})
+    return panels
+
+
+# Loss over training and the held-out score after each epoch, for every saved training run
+def training_data(training_dir: Path = TRAINING_DIR) -> list:
+    panels = []
+    for path in sorted(training_dir.glob("*/training.json")):
+        record = json.loads(path.read_text())
+        # The two trainers log slightly differently; read whichever fields are present
+        epochs = record.get("dev_per_epoch") or record.get("per_epoch") or []
+        metric = "nDCG@10" if "dev_per_epoch" in record else "dev_ndcg@3"
+        before = (record.get("dev_before") or {}).get("nDCG@10") if "dev_per_epoch" in record else record.get("dev_ndcg@3_before")
+        held_out = [e[metric] for e in epochs if metric in e]
+        panels.append({
+            "name": path.parent.name,
+            "loss": [entry["loss"] for entry in record.get("loss_log", [])],
+            # Epoch 0 is the model before any training
+            "held_out": ([before] if before is not None and held_out else []) + held_out,
+            "metric": "nDCG@10" if metric == "nDCG@10" else "nDCG@3",
+        })
+    return panels
+
+
+# Held-out score at each fusion weight, plus the rank-fusion score, for every saved sweep
+def fusion_data(tuning_dir: Path = TUNING_DIR) -> list:
+    panels = []
+    for path in sorted(tuning_dir.glob("fusion__*.json")):
+        record = json.loads(path.read_text())
+        weighted = sorted((float(key.split("=")[1]), value["nDCG@10"]) for key, value in record["results"].items() if key.startswith("weighted"))
+        panels.append({
+            "model": record["dense_model"].split("/")[-1],
+            "n": record["n_queries"],
+            "alphas": [a for a, _ in weighted],
+            "scores": [v for _, v in weighted],
+            "rrf": record["results"].get("rrf", {}).get("nDCG@10"),
+        })
+    return panels
 
 
 # Shared look: no box, faint vertical gridlines behind the bars, dark text
@@ -228,6 +294,112 @@ def chart_curves(plt, series: list, cutoffs: list, title: str, n: int, out: Path
     plt.close(fig)
 
 
+# Light look shared by the line and scatter charts: two faint axes and horizontal gridlines
+def style_plain(ax) -> None:
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(GRID)
+    ax.yaxis.grid(True, color=GRID, linewidth=1)
+    ax.set_axisbelow(True)
+    ax.tick_params(axis="both", colors=MUTED, length=0, labelsize=10)
+
+
+# Each stage of the pipeline as a point: what it costs in time and what it buys in quality
+def chart_latency(plt, points: list, n: int, out: Path) -> None:
+    fig, ax = plt.subplots(figsize=(9, 5))
+    ax.scatter([p["seconds"] for p in points], [p["quality"] for p in points], s=70, color=BLUE, edgecolor="white", linewidth=2, zorder=3)
+    for p in points:
+        ax.annotate(p["label"], (p["seconds"], p["quality"]), xytext=(8, 6), textcoords="offset points", fontsize=9, color=TEXT)
+    # Stages differ in time by orders of magnitude, so the time axis is logarithmic
+    ax.set_xscale("log")
+    ax.set_xlabel("Seconds per claim (log scale)", fontsize=10, color=MUTED)
+    ax.set_ylabel("nDCG@3", fontsize=10, color=MUTED)
+    ax.set_title(f"Quality against time per claim ({n} test claims)", loc="left", fontsize=13, fontweight="bold", color=TEXT, pad=14)
+    style_plain(ax)
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
+# One grid per verdict run: each row is a true label, each cell the share of that row
+def chart_confusion(plt, panels: list, n: int, out: Path) -> None:
+    from matplotlib.colors import LinearSegmentedColormap
+
+    # One hue from light to dark: darker means a larger share
+    cmap = LinearSegmentedColormap.from_list("blues", ["#f2f7fd", BLUE, "#0f3d75"])
+    fig, axes = plt.subplots(1, len(panels), figsize=(4.6 * len(panels), 3.6), squeeze=False)
+    for ax, panel in zip(axes[0], panels):
+        shares = [[c / max(1, sum(row)) for c in row] for row in panel["rows"]]
+        ax.imshow(shares, cmap=cmap, vmin=0, vmax=1, aspect="auto")
+        for i, row in enumerate(panel["rows"]):
+            for j, count in enumerate(row):
+                # White text on dark cells, dark text on light cells
+                ax.text(j, i, f"{shares[i][j]:.0%}\n({count})", ha="center", va="center", fontsize=9, color="white" if shares[i][j] > 0.55 else TEXT)
+        ax.set_xticks(range(len(VERDICT_LABELS)))
+        ax.set_xticklabels([label for _, label in VERDICT_LABELS], fontsize=9, rotation=20, ha="right")
+        ax.set_yticks(range(3))
+        ax.set_yticklabels([label for _, label in VERDICT_LABELS[:3]], fontsize=9)
+        ax.set_title(panel["label"], loc="left", fontsize=11, color=TEXT)
+        ax.set_xlabel("Model answered", fontsize=9, color=MUTED)
+        ax.tick_params(length=0, colors=TEXT)
+        for side in ax.spines.values():
+            side.set_visible(False)
+    axes[0][0].set_ylabel("True label", fontsize=9, color=MUTED)
+    fig.suptitle(f"What the model answered, by true label ({n} test claims)", x=0.01, ha="left", fontsize=13, fontweight="bold", color=TEXT)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
+# One row per training run: loss on the left, held-out score per epoch on the right
+def chart_training(plt, panels: list, out: Path) -> None:
+    fig, axes = plt.subplots(len(panels), 2, figsize=(11, 3.2 * len(panels)), squeeze=False)
+    for (loss_ax, score_ax), panel in zip(axes, panels):
+        loss_ax.plot(range(1, len(panel["loss"]) + 1), panel["loss"], color=BLUE, linewidth=2)
+        loss_ax.set_title(f"{panel['name']}: training loss", loc="left", fontsize=11, color=TEXT)
+        loss_ax.set_xlabel("Logging step", fontsize=9, color=MUTED)
+        style_plain(loss_ax)
+        if panel["held_out"]:
+            epochs = range(len(panel["held_out"]))
+            score_ax.plot(epochs, panel["held_out"], color=ORANGE, linewidth=2, marker="o", markersize=7, markeredgecolor="white", markeredgewidth=1.5)
+            for epoch, value in zip(epochs, panel["held_out"]):
+                score_ax.annotate(f"{value:.3f}", (epoch, value), xytext=(0, 9), textcoords="offset points", ha="center", fontsize=9, color=TEXT)
+            score_ax.set_xticks(list(epochs))
+            score_ax.set_xticklabels(["before"] + [f"epoch {e}" for e in list(epochs)[1:]])
+            score_ax.margins(y=0.25)
+            score_ax.set_title(f"Held-out {panel['metric']} (162 training claims set aside)", loc="left", fontsize=11, color=TEXT)
+        else:
+            # Final models are trained on every claim, so there is nothing held out to score
+            score_ax.text(0.5, 0.5, "Trained on all claims:\nno held-out score", ha="center", va="center", fontsize=10, color=MUTED, transform=score_ax.transAxes)
+            score_ax.set_xticks([])
+            score_ax.set_yticks([])
+        style_plain(score_ax)
+    fig.tight_layout()
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
+# Held-out score as the weight moves from all-embedding (0) to all-keyword (1)
+def chart_fusion(plt, panels: list, out: Path) -> None:
+    fig, axes = plt.subplots(1, len(panels), figsize=(6.5 * len(panels), 4.2), squeeze=False)
+    for ax, panel in zip(axes[0], panels):
+        ax.plot(panel["alphas"], panel["scores"], color=BLUE, linewidth=2, marker="o", markersize=6, markeredgecolor="white", markeredgewidth=1.5)
+        best = max(range(len(panel["scores"])), key=lambda i: panel["scores"][i])
+        ax.annotate(f"best: {panel['scores'][best]:.3f} at {panel['alphas'][best]:.1f}", (panel["alphas"][best], panel["scores"][best]), xytext=(0, 10), textcoords="offset points", ha="center", fontsize=9, color=TEXT)
+        if panel["rrf"] is not None:
+            # Rank fusion has no weight to tune, so it is drawn as a reference level
+            ax.axhline(panel["rrf"], color=MUTED, linewidth=1)
+            ax.annotate(f"rank fusion: {panel['rrf']:.3f}", (0.0, panel["rrf"]), xytext=(2, 4), textcoords="offset points", fontsize=9, color=MUTED)
+        ax.set_xlabel("Weight on keyword search (0 = embeddings only, 1 = keyword only)", fontsize=9, color=MUTED)
+        ax.set_ylabel("Held-out nDCG@10", fontsize=9, color=MUTED)
+        ax.set_title(f"Fusion weight, BM25 + {panel['model']} ({panel['n']} held-out claims)", loc="left", fontsize=11, color=TEXT)
+        ax.margins(y=0.2)
+        style_plain(ax)
+    fig.tight_layout()
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
 def chart_verdicts(plt, series: list, n: int, out: Path) -> None:
     from matplotlib.patches import Patch
 
@@ -262,6 +434,19 @@ def main() -> None:
         raise SystemExit(f"No saved test runs found in {RUNS_DIR}")
     n = next(iter(runs.values()))["n_queries"]
     CHARTS_DIR.mkdir(parents=True, exist_ok=True)
+    # Charts built from training records and tuning sweeps, drawn when those files exist
+    extra_jobs = [
+        ("latency.png", latency_data(runs), 2, lambda data, out: chart_latency(plt, data, n, out)),
+        ("confusion.png", confusion_data(runs), 1, lambda data, out: chart_confusion(plt, data, n, out)),
+        ("training.png", training_data(), 1, lambda data, out: chart_training(plt, data, out)),
+        ("fusion.png", fusion_data(), 1, lambda data, out: chart_fusion(plt, data, out)),
+    ]
+    for filename, data, minimum, draw in extra_jobs:
+        if len(data) < minimum:
+            print(f"Skipped {filename}: not enough saved results yet")
+            continue
+        draw(data, CHARTS_DIR / filename)
+        print(f"Wrote {CHARTS_DIR / filename}")
     # Each chart is drawn only if at least two of its runs exist
     jobs = [
         ("retrieval.png", retrieval_data(runs), chart_retrieval),
