@@ -41,6 +41,10 @@ def test_chart_data_with_partial_runs():
     assert charts.rewrite_data(runs) == []
     assert charts.curve_data(runs, charts.CURVE_ROWS, charts.CUTOFFS)[0]["nDCG"] == [0.51, 0.53, 0.55, 0.6, 0.7]
     assert charts.verdict_data(runs) == [{"label": "Qwen", "values": [0.5, 0.7, 0.4, 0.3]}]
+    # The no-reranker verdict run sits next to the run it is compared with
+    runs["gen_qwen_no_rerank"] = fake_run("gen_qwen_no_rerank", verdict=True)
+    assert [s["label"] for s in charts.verdict_data(runs)] == ["Qwen", "Qwen, no reranker"]
+    assert len(charts.SERIES_COLOURS) >= len(charts.VERDICT_RUNS)
     assert charts.confusion_data(runs)[0]["rows"][0] == [5, 3, 2, 0]
     assert charts.latency_data(runs) == [{"label": "BM25", "seconds": 0.2, "quality": 0.53}]
 
