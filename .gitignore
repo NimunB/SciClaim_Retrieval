@@ -211,12 +211,7 @@ __marimo__/
 **/.DS_Store
 
 # Downloaded data and built indexes are rebuilt by the code, never committed
-data/scifact/
-data/processed/
-data/bm25_collection/
-data/bm25_index/
-data/dense_index/
-data/cache/
+data/
 
 # Local per-phase progress notes
 phase_logs/
