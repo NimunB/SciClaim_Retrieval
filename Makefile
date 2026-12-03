@@ -12,7 +12,7 @@ BASELINE = bm25 dense_minilm dense_mpnet dense_multiqa_minilm dense_scibert dens
 FINETUNED = dense_mpnet_ft hybrid_mpnet_ft hybrid_mpnet_ft_rerank_minilm \
             hybrid_mpnet_ft_rerank_bge_base hybrid_mpnet_ft_rerank_bge_large hybrid_mpnet_ft_rerank_bge_ft
 # Runs that generate verdicts
-GENERATION = gen_qwen gen_llama gen_qwen_span gen_llama_span
+GENERATION = gen_qwen gen_qwen_no_rerank gen_llama gen_qwen_span gen_llama_span
 
 help:
 	@grep -E '^[a-z]+:.*##' Makefile | sed 's/:.*##/ -/'

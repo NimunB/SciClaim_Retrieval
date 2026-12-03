@@ -27,7 +27,7 @@ ORDER = [
     "hybrid_mpnet_rerank_minilm", "hybrid_mpnet_ft_rerank_minilm",
     "hybrid_mpnet_ft_rerank_bge_base", "hybrid_mpnet_ft_rerank_bge_large", "hybrid_mpnet_ft_rerank_bge_ft",
     # Verdict generation
-    "gen_qwen", "gen_llama", "gen_qwen_span", "gen_llama_span",
+    "gen_qwen", "gen_qwen_no_rerank", "gen_llama", "gen_qwen_span", "gen_llama_span",
 ]
 
 

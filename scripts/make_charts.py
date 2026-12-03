@@ -77,6 +77,7 @@ REWRITE_ROWS = [
 # Chart 4: verdict accuracy per class for each generation run
 VERDICT_RUNS = [
     ("gen_qwen", "Qwen"),
+    ("gen_qwen_no_rerank", "Qwen, no reranker"),
     ("gen_qwen_span", "Qwen + extracted evidence"),
     ("gen_llama", "Llama"),
     ("gen_llama_span", "Llama + extracted evidence"),
@@ -428,7 +429,7 @@ def chart_fusion(plt, panels: list, out: Path) -> None:
 def chart_verdicts(plt, series: list, n: int, out: Path) -> None:
     from matplotlib.patches import Patch
 
-    colours = [BLUE, ORANGE, AQUA, YELLOW]
+    colours = SERIES_COLOURS
     fig, ax = plt.subplots(figsize=(9, 0.3 * len(series) * len(VERDICT_CLASSES) + 1.8))
     height = 0.8 / len(series)
     for s, entry in enumerate(series):

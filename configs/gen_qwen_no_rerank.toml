@@ -1,0 +1,10 @@
+# Same as gen_qwen but with no reranker, to show what the reranker adds to the verdicts
+
+[retriever]
+type = "hybrid"
+dense_model = "nimunb/mpnet-scifact@4e71bfce6441f889e40fbdbee09dd66dbb715dfa"
+
+[generate]
+enabled = true
+model = "Qwen/Qwen2.5-3B-Instruct"
+evidence = "full"
