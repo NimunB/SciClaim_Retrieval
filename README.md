@@ -1,5 +1,7 @@
 # SciClaim Retrieval
 
+**Demo video:** https://youtu.be/HhJYDvYHS_k
+
 SciFact retrieval system with BM25, dense retrieval, and hybrid retrieval pipelines.
 
 ## Setup
