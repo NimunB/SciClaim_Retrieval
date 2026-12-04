@@ -1,5 +1,7 @@
 import html
 
+from sciclaim.config import split_revision
+
 # Colour, background and label for each verdict badge
 VERDICT_STYLE = {
     "SUPPORTS": ("#1e7e34", "#e6f4ea", "✓  SUPPORTS"),
@@ -25,9 +27,22 @@ INTRO = """
 # SciClaim Verifier
 **Verify scientific claims against the [SciFact](https://github.com/allenai/scifact) corpus.**
 
-Enter a scientific claim. The system retrieves the most relevant abstracts with hybrid
-BM25 + dense retrieval, reranks them with a cross-encoder, and generates a cited verdict.
+Enter a scientific claim. The system retrieves the most relevant abstracts, shows the best
+three to a language model, and returns a verdict with reasoning that cites them.
 """
+
+
+# One line saying which search steps and models this running demo was started with
+def setup_line(cfg: dict) -> str:
+    retriever, generate = cfg["retriever"], cfg["generate"]
+    steps = {"bm25": "BM25 keyword search", "dense": "embedding search", "hybrid": "hybrid search (BM25 + embeddings)"}[retriever["type"]]
+    if retriever["type"] != "bm25":
+        steps += f" with `{split_revision(retriever['dense_model'])[0]}`"
+    if cfg["rewrite"]["enabled"]:
+        steps = "query rewriting, " + steps
+    if cfg["rerank"]["enabled"]:
+        steps += f", reranked with `{split_revision(cfg['rerank']['model'])[0]}`"
+    return f"Running: {steps}; verdicts from `{split_revision(generate['model'])[0]}`."
 
 
 # Model and corpus text is untrusted, so escape it before placing it in the page
@@ -113,8 +128,9 @@ def build_demo(verifier):
         except Exception as exc:
             return f'<p style="color:#c62828; padding:12px;"><b>Pipeline error:</b> {safe(type(exc).__name__)}: {safe(str(exc))}</p>'
 
-    with gr.Blocks(theme=gr.themes.Soft(), css=CUSTOM_CSS, title="SciClaim Verifier") as demo:
+    with gr.Blocks(title="SciClaim Verifier") as demo:
         gr.Markdown(INTRO)
+        gr.Markdown(setup_line(verifier.cfg))
         with gr.Row(equal_height=True):
             claim_input = gr.Textbox(label="Scientific Claim", placeholder="e.g. Smoking causes lung cancer.", lines=3, scale=5, elem_id="claim_input")
             verify_btn = gr.Button("Verify Claim", variant="primary", scale=1, elem_id="verify_btn")
@@ -128,6 +144,9 @@ def build_demo(verifier):
 
 # Start the web server; 0.0.0.0 makes it reachable through a forwarded port on a rented machine
 def launch(verifier, port: int = 7860) -> None:
+    import gradio as gr
+
     demo = build_demo(verifier)
     demo.queue()
-    demo.launch(server_name="0.0.0.0", server_port=port, share=False)
+    # Gradio 6 takes the theme and the page styles here, not when the page is built
+    demo.launch(server_name="0.0.0.0", server_port=port, share=False, theme=gr.themes.Soft(), css=CUSTOM_CSS)

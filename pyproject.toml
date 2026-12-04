@@ -28,7 +28,7 @@ dependencies = [
     "matplotlib>=3.8,<4.0",
     "tqdm",
     # Web demo
-    "gradio>=4.0",
+    "gradio>=6.0",
 ]
 
 [dependency-groups]
