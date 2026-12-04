@@ -13,3 +13,5 @@ enabled = true
 model = "meta-llama/Llama-3.2-3B-Instruct@0cb88a4f764b7a12671c53f0838cd831a0843b95"
 evidence = "span"
 span_model = "mrm8488/spanbert-finetuned-squadv2@ef9daa74e4abb60e04be258218649d2b02b7dfaf"
+# Only used if no evidence passage is found: the first 1000 characters are shown
+evidence_chars = 1000

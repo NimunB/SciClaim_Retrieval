@@ -13,3 +13,5 @@ enabled = true
 model = "Qwen/Qwen2.5-3B-Instruct@aa8e72537993ba99e69dfaafa59ed015b17504d1"
 evidence = "span"
 span_model = "mrm8488/spanbert-finetuned-squadv2@ef9daa74e4abb60e04be258218649d2b02b7dfaf"
+# Only used if no evidence passage is found: the first 1000 characters are shown
+evidence_chars = 1000

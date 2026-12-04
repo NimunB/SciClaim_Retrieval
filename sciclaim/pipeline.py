@@ -19,7 +19,8 @@ DEFAULT_CONFIG = {
         "model": config.GENERATOR_MODEL_NAME,
         "evidence_docs": 3,
         "evidence": "full",
-        "evidence_chars": 1000,
+        # Longer than any abstract in the corpus, so by default the model reads each abstract whole
+        "evidence_chars": 100000,
         "span_model": "mrm8488/spanbert-finetuned-squadv2",
     },
 }

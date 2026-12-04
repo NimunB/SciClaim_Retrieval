@@ -8,3 +8,5 @@ dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
 enabled = true
 model = "Qwen/Qwen2.5-3B-Instruct@aa8e72537993ba99e69dfaafa59ed015b17504d1"
 evidence = "full"
+# Each abstract is cut to its first 1000 characters
+evidence_chars = 1000

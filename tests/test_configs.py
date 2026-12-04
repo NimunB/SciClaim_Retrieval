@@ -57,3 +57,12 @@ def test_dev_config_uses_dev_split(path):
     assert cfg["split"] == "dev"
     # The run folder is marked, so a dev run can never overwrite a test run
     assert run_name(cfg) == f"{path.stem}__dev"
+
+
+# The pipeline default shows whole abstracts, so any saved run made with the 1000-character cut must say so in its config
+def test_verdict_configs_set_evidence_chars():
+    from sciclaim.pipeline import DEFAULT_CONFIG
+
+    assert DEFAULT_CONFIG["generate"]["evidence_chars"] >= 100000
+    for path in sorted(CONFIG_DIR.glob("gen_*.toml")) + sorted((CONFIG_DIR / "dev").glob("*.toml")):
+        assert "evidence_chars" in path.read_text(), path.name
