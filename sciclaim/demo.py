@@ -10,17 +10,21 @@ VERDICT_STYLE = {
     "UNKNOWN": ("#616161", "#f5f5f5", "–  UNKNOWN"),
 }
 
+# How much of each abstract a card shows before it is expanded
+SNIPPET_CHARS = 420
+
 CUSTOM_CSS = """
 #claim_input textarea { font-size: 1.05em; }
 #verify_btn { min-height: 84px; font-size: 1.1em; }
 """
 
+# Test-set claims (ids 163, 148, 674, 793, 13) that the default setup answers correctly, citing an abstract
 EXAMPLE_CLAIMS = [
-    ["Smoking causes lung cancer."],
-    ["Vitamin D supplementation reduces the risk of influenza."],
-    ["Aspirin reduces the risk of cardiovascular disease."],
-    ["CRISPR-Cas9 can be used to edit the human germline."],
-    ["Exercise has no effect on cognitive function in elderly adults."],
+    ["Bariatric surgery has a positive impact on mental health."],
+    ["Autophagy declines in aged organisms."],
+    ["LDL cholesterol has no involvement in the development of cardiovascular disease."],
+    ["Mitochondria are uninvolved in apoptosis."],
+    ["5% of perinatal mortality is due to low birth weight."],
 ]
 
 INTRO = """
@@ -84,7 +88,13 @@ def doc_cards(evidence: list, corpus: dict) -> str:
     for rank, row in enumerate(evidence, start=1):
         doc_id = str(row["doc_id"])
         text = corpus.get(doc_id, {}).get("raw_text", "")
-        snippet = text[:420] + ("…" if len(text) > 420 else "")
+        # Long abstracts start folded; the rest opens with a click, using plain HTML and no script
+        body = safe(text[:SNIPPET_CHARS])
+        if len(text) > SNIPPET_CHARS:
+            body += (
+                f'…<details style="margin-top:6px;"><summary style="cursor:pointer; color:#1a73e8;">Show the rest of the abstract</summary>'
+                f'<div style="margin-top:6px;">…{safe(text[SNIPPET_CHARS:])}</div></details>'
+            )
         # Show the reranker score when reranking ran, and the retrieval score always
         scores = f'Retrieval: {row.get("score", 0.0):.4f}'
         if "cross_score" in row:
@@ -97,7 +107,7 @@ def doc_cards(evidence: list, corpus: dict) -> str:
             f'&nbsp;&nbsp;<span style="color:#444; font-weight:600;">Doc {safe(doc_id)}</span>'
             f'&nbsp;&nbsp;<span style="color:#888; font-size:0.86em;">{scores}</span>'
             f'</div>'
-            f'<div style="color:#555; line-height:1.6; font-size:0.93em;">{safe(snippet)}</div>'
+            f'<div style="color:#555; line-height:1.6; font-size:0.93em;">{body}</div>'
             f'</div>'
         )
     return "\n".join(parts)
