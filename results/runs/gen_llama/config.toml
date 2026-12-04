@@ -1,0 +1,28 @@
+name = "gen_llama"
+split = "test"
+limit = 0
+seed = 42
+
+[retriever]
+type = "hybrid"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
+fusion = "weighted"
+alpha = 0.5
+k = 20
+
+[rewrite]
+enabled = false
+model = "Qwen/Qwen3-1.7B"
+prompt = "detailed"
+
+[rerank]
+enabled = true
+model = "nimunb/bge-reranker-large-scifact@282b2721dc43bf1fcf45963c0e87582c595d7c2c"
+
+[generate]
+enabled = true
+model = "meta-llama/Llama-3.2-3B-Instruct@0cb88a4f764b7a12671c53f0838cd831a0843b95"
+evidence_docs = 3
+evidence = "full"
+evidence_chars = 1000
+span_model = "mrm8488/spanbert-finetuned-squadv2"
