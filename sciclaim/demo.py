@@ -15,7 +15,10 @@ SNIPPET_CHARS = 420
 
 CUSTOM_CSS = """
 #claim_input textarea { font-size: 1.05em; }
-#verify_btn { min-height: 84px; font-size: 1.1em; }
+/* Room above the title, so the page does not start against the top edge of the window */
+.gradio-container { padding-top: 44px !important; }
+/* A normal-height button, centred beside the input box and not stretched to its height */
+#verify_btn { font-size: 1.1em; align-self: center; flex-grow: 0; height: auto; min-height: 0; }
 """
 
 # Test-set claims (ids 163, 148, 674, 793, 13) that the default setup answers correctly, citing an abstract
@@ -141,7 +144,7 @@ def build_demo(verifier):
     with gr.Blocks(title="SciClaim Verifier") as demo:
         gr.Markdown(INTRO)
         gr.Markdown(setup_line(verifier.cfg))
-        with gr.Row(equal_height=True):
+        with gr.Row(equal_height=False):
             claim_input = gr.Textbox(label="Scientific Claim", placeholder="e.g. Smoking causes lung cancer.", lines=3, scale=5, elem_id="claim_input")
             verify_btn = gr.Button("Verify Claim", variant="primary", scale=1, elem_id="verify_btn")
         gr.Examples(examples=EXAMPLE_CLAIMS, inputs=claim_input, label="Example claims (click to load)")
