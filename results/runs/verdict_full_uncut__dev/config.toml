@@ -1,0 +1,28 @@
+name = "verdict_full_uncut__dev"
+split = "dev"
+limit = 0
+seed = 42
+
+[retriever]
+type = "hybrid"
+dense_model = "models/mpnet-scifact-select"
+fusion = "weighted"
+alpha = 0.5
+k = 20
+
+[rewrite]
+enabled = false
+model = "Qwen/Qwen3-1.7B"
+prompt = "detailed"
+
+[rerank]
+enabled = false
+model = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+[generate]
+enabled = true
+model = "Qwen/Qwen2.5-3B-Instruct@aa8e72537993ba99e69dfaafa59ed015b17504d1"
+evidence_docs = 3
+evidence = "full"
+evidence_chars = 100000
+span_model = "mrm8488/spanbert-finetuned-squadv2"

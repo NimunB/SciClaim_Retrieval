@@ -1,0 +1,16 @@
+# Verdicts from Qwen reading SpanBERT-selected evidence sentences
+# One of three runs on the held-out (dev) claims that choose how evidence is shown to the verdict model.
+# The embedding model is the step 1 "select" model, which never saw the dev claims; train it with configs/train/dense_mpnet.toml.
+split = "dev"
+
+[retriever]
+type = "hybrid"
+dense_model = "models/mpnet-scifact-select"
+
+[generate]
+enabled = true
+model = "Qwen/Qwen2.5-3B-Instruct@aa8e72537993ba99e69dfaafa59ed015b17504d1"
+evidence = "span"
+span_model = "mrm8488/spanbert-finetuned-squadv2@ef9daa74e4abb60e04be258218649d2b02b7dfaf"
+# Only used if no evidence passage is found: the first 1000 characters are shown
+evidence_chars = 1000

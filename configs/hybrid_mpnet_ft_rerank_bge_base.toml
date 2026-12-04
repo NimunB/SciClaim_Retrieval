@@ -1,0 +1,9 @@
+# Off-the-shelf BGE reranker (base size), to separate model size from fine-tuning
+
+[retriever]
+type = "hybrid"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
+
+[rerank]
+enabled = true
+model = "BAAI/bge-reranker-base@2cfc18c9415c912f9d8155881c133215df768a70"

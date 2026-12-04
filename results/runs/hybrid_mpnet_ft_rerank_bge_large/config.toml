@@ -1,0 +1,28 @@
+name = "hybrid_mpnet_ft_rerank_bge_large"
+split = "test"
+limit = 0
+seed = 42
+
+[retriever]
+type = "hybrid"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
+fusion = "weighted"
+alpha = 0.5
+k = 20
+
+[rewrite]
+enabled = false
+model = "Qwen/Qwen3-1.7B"
+prompt = "detailed"
+
+[rerank]
+enabled = true
+model = "BAAI/bge-reranker-large@55611d7bca2a7133960a6d3b71e083071bbfc312"
+
+[generate]
+enabled = false
+model = "Qwen/Qwen2.5-3B-Instruct"
+evidence_docs = 3
+evidence = "full"
+evidence_chars = 1000
+span_model = "mrm8488/spanbert-finetuned-squadv2"

@@ -1,0 +1,154 @@
+{
+  "name": "gen_llama",
+  "split": "test",
+  "n_queries": 300,
+  "metrics_backend": "pytrec_eval",
+  "ranking": {
+    "Recall@1": {
+      "mean": 0.6402777777777778,
+      "ci_low": 0.5891666666666666,
+      "ci_high": 0.6925
+    },
+    "nDCG@1": {
+      "mean": 0.67,
+      "ci_low": 0.6133333333333333,
+      "ci_high": 0.7233333333333334
+    },
+    "Precision@1": {
+      "mean": 0.67,
+      "ci_low": 0.6133333333333333,
+      "ci_high": 0.7233333333333334
+    },
+    "Recall@3": {
+      "mean": 0.7859444444444444,
+      "ci_low": 0.742,
+      "ci_high": 0.8278333333333333
+    },
+    "nDCG@3": {
+      "mean": 0.738292307058304,
+      "ci_low": 0.693913849217236,
+      "ci_high": 0.7812602428473497
+    },
+    "Precision@3": {
+      "mean": 0.2822222222222222,
+      "ci_low": 0.2633333333333333,
+      "ci_high": 0.29888888888888887
+    },
+    "Recall@5": {
+      "mean": 0.8443333333333334,
+      "ci_low": 0.8021111111111111,
+      "ci_high": 0.8852222222222222
+    },
+    "nDCG@5": {
+      "mean": 0.7631051434249514,
+      "ci_low": 0.7240255632759782,
+      "ci_high": 0.8016949562134408
+    },
+    "Precision@5": {
+      "mean": 0.18733333333333335,
+      "ci_low": 0.17600000000000002,
+      "ci_high": 0.19933333333333333
+    },
+    "Recall@10": {
+      "mean": 0.9051111111111112,
+      "ci_low": 0.8717777777777779,
+      "ci_high": 0.9364444444444444
+    },
+    "nDCG@10": {
+      "mean": 0.7837703060831415,
+      "ci_low": 0.7474100127417318,
+      "ci_high": 0.8205519295186725
+    },
+    "Precision@10": {
+      "mean": 0.10133333333333334,
+      "ci_low": 0.09566666666666668,
+      "ci_high": 0.10733333333333334
+    },
+    "Recall@20": {
+      "mean": 0.9278888888888889,
+      "ci_low": 0.898888888888889,
+      "ci_high": 0.9544444444444444
+    },
+    "nDCG@20": {
+      "mean": 0.7898704393894721,
+      "ci_low": 0.7548842957199859,
+      "ci_high": 0.8245850246738083
+    },
+    "Precision@20": {
+      "mean": 0.052000000000000005,
+      "ci_low": 0.0495,
+      "ci_high": 0.05483333333333333
+    },
+    "MRR": {
+      "mean": 0.7540750297460823,
+      "ci_low": 0.7110583023214602,
+      "ci_high": 0.7946641414141414
+    },
+    "MAP": {
+      "mean": 0.7415468551429077,
+      "ci_low": 0.7009357142857143,
+      "ci_high": 0.7821674482924482
+    }
+  },
+  "rewrite_status": {
+    "success": 0,
+    "fallback": 0,
+    "off": 300
+  },
+  "latency_seconds": {
+    "mean": 6.348133555226959,
+    "p50": 6.374713993631303,
+    "p95": 7.902973591350019
+  },
+  "verdict": {
+    "confusion": {
+      "SUPPORTS": {
+        "SUPPORTS": 102,
+        "REFUTES": 20,
+        "NOT_ENOUGH_INFO": 2,
+        "UNKNOWN": 0
+      },
+      "REFUTES": {
+        "SUPPORTS": 34,
+        "REFUTES": 27,
+        "NOT_ENOUGH_INFO": 2,
+        "UNKNOWN": 1
+      },
+      "NOT_ENOUGH_INFO": {
+        "SUPPORTS": 59,
+        "REFUTES": 48,
+        "NOT_ENOUGH_INFO": 5,
+        "UNKNOWN": 0
+      }
+    },
+    "accuracy": 0.44666666666666666,
+    "correct": 134,
+    "evaluated": 300,
+    "per_class_accuracy": {
+      "SUPPORTS": 0.8225806451612904,
+      "REFUTES": 0.421875,
+      "NOT_ENOUGH_INFO": 0.044642857142857144
+    },
+    "per_class_counts": {
+      "SUPPORTS": {
+        "correct": 102,
+        "total": 124
+      },
+      "REFUTES": {
+        "correct": 27,
+        "total": 64
+      },
+      "NOT_ENOUGH_INFO": {
+        "correct": 5,
+        "total": 112
+      }
+    },
+    "accuracy_ci": [
+      0.3933333333333333,
+      0.5033333333333333
+    ],
+    "unparseable": 1,
+    "citations_valid_rate": 0.5366666666666666,
+    "cites_relevant_rate": 0.4166666666666667
+  }
+}

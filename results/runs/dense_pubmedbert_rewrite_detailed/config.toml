@@ -1,0 +1,28 @@
+name = "dense_pubmedbert_rewrite_detailed"
+split = "test"
+limit = 0
+seed = 42
+
+[retriever]
+type = "dense"
+dense_model = "pritamdeka/PubMedBERT-mnli-snli-scinli-scitail-mednli-stsb@5569d97eb3ac913760a8db31d8055dab2f616de4"
+fusion = "weighted"
+alpha = 0.5
+k = 20
+
+[rewrite]
+enabled = true
+model = "Qwen/Qwen3-1.7B@70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+prompt = "detailed"
+
+[rerank]
+enabled = false
+model = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+[generate]
+enabled = false
+model = "Qwen/Qwen2.5-3B-Instruct"
+evidence_docs = 3
+evidence = "full"
+evidence_chars = 1000
+span_model = "mrm8488/spanbert-finetuned-squadv2"

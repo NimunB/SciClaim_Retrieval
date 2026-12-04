@@ -1,0 +1,4 @@
+{"_id": "1", "text": "Vitamin D reduces bone fractures in older adults.", "metadata": {"101": [{"sentences": [1], "label": "SUPPORT"}]}}
+{"_id": "2", "text": "Aspirin increases heart attacks in men over fifty.", "metadata": {"106": [{"sentences": [1], "label": "CONTRADICT"}]}}
+{"_id": "3", "text": "Melatonin reduces sleep onset in shift workers.", "metadata": {"131": [{"sentences": [1], "label": "SUPPORT"}]}}
+{"_id": "4", "text": "Caffeine reduces reaction time in university students.", "metadata": {"141": [{"sentences": [1], "label": "SUPPORT"}]}}

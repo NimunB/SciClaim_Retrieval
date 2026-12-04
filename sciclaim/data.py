@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import json
+import random
 import re
 import urllib.request
 import zipfile
@@ -132,3 +133,30 @@ def load_qrels(path: Path) -> dict:
             if float(row["score"]) > 0:
                 qrels.setdefault(str(row["query-id"]), set()).add(str(row["corpus-id"]))
     return qrels
+
+
+# Split the training claims into a part to fit on and a held-out part for making choices
+def split_train_dev(train_qrels: dict, dev_fraction: float = 0.2, seed: int = 42) -> tuple:
+    # Sort first so the shuffle starts from the same order on every machine
+    query_ids = sorted(train_qrels, key=int)
+    random.Random(seed).shuffle(query_ids)
+    cut = int((1 - dev_fraction) * len(query_ids))
+    return sorted(query_ids[:cut], key=int), sorted(query_ids[cut:], key=int)
+
+
+# Query ids for a named split: test, train (all), fit (training part) or dev (held-out part)
+def query_ids_for_split(split: str) -> tuple:
+    from sciclaim.config import qrels_path
+
+    if split == "test":
+        qrels = load_qrels(qrels_path("test"))
+        return sorted(qrels, key=int), qrels
+    qrels = load_qrels(qrels_path("train"))
+    if split == "train":
+        return sorted(qrels, key=int), qrels
+    fit_ids, dev_ids = split_train_dev(qrels)
+    if split == "fit":
+        return fit_ids, qrels
+    if split == "dev":
+        return dev_ids, qrels
+    raise ValueError("split must be 'test', 'train', 'fit' or 'dev'")

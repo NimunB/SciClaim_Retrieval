@@ -1,5 +1,7 @@
 import html
 
+from sciclaim.config import split_revision
+
 # Colour, background and label for each verdict badge
 VERDICT_STYLE = {
     "SUPPORTS": ("#1e7e34", "#e6f4ea", "✓  SUPPORTS"),
@@ -8,26 +10,46 @@ VERDICT_STYLE = {
     "UNKNOWN": ("#616161", "#f5f5f5", "–  UNKNOWN"),
 }
 
+# How much of each abstract a card shows before it is expanded
+SNIPPET_CHARS = 420
+
 CUSTOM_CSS = """
 #claim_input textarea { font-size: 1.05em; }
-#verify_btn { min-height: 84px; font-size: 1.1em; }
+/* Room above the title, so the page does not start against the top edge of the window */
+.gradio-container { padding-top: 44px !important; }
+/* A normal-height button, centred beside the input box and not stretched to its height */
+#verify_btn { font-size: 1.1em; align-self: center; flex-grow: 0; height: auto; min-height: 0; }
 """
 
+# Test-set claims (ids 163, 148, 674, 793, 13) that the default setup answers correctly, citing an abstract
 EXAMPLE_CLAIMS = [
-    ["Smoking causes lung cancer."],
-    ["Vitamin D supplementation reduces the risk of influenza."],
-    ["Aspirin reduces the risk of cardiovascular disease."],
-    ["CRISPR-Cas9 can be used to edit the human germline."],
-    ["Exercise has no effect on cognitive function in elderly adults."],
+    ["Bariatric surgery has a positive impact on mental health."],
+    ["Autophagy declines in aged organisms."],
+    ["LDL cholesterol has no involvement in the development of cardiovascular disease."],
+    ["Mitochondria are uninvolved in apoptosis."],
+    ["5% of perinatal mortality is due to low birth weight."],
 ]
 
 INTRO = """
 # SciClaim Verifier
 **Verify scientific claims against the [SciFact](https://github.com/allenai/scifact) corpus.**
 
-Enter a scientific claim. The system retrieves the most relevant abstracts with hybrid
-BM25 + dense retrieval, reranks them with a cross-encoder, and generates a cited verdict.
+Enter a scientific claim. The system retrieves the most relevant abstracts, shows the best
+three to a language model, and returns a verdict with reasoning that cites them.
 """
+
+
+# One line saying which search steps and models this running demo was started with
+def setup_line(cfg: dict) -> str:
+    retriever, generate = cfg["retriever"], cfg["generate"]
+    steps = {"bm25": "BM25 keyword search", "dense": "embedding search", "hybrid": "hybrid search (BM25 + embeddings)"}[retriever["type"]]
+    if retriever["type"] != "bm25":
+        steps += f" with `{split_revision(retriever['dense_model'])[0]}`"
+    if cfg["rewrite"]["enabled"]:
+        steps = "query rewriting, " + steps
+    if cfg["rerank"]["enabled"]:
+        steps += f", reranked with `{split_revision(cfg['rerank']['model'])[0]}`"
+    return f"Running: {steps}; verdicts from `{split_revision(generate['model'])[0]}`."
 
 
 # Model and corpus text is untrusted, so escape it before placing it in the page
@@ -69,7 +91,13 @@ def doc_cards(evidence: list, corpus: dict) -> str:
     for rank, row in enumerate(evidence, start=1):
         doc_id = str(row["doc_id"])
         text = corpus.get(doc_id, {}).get("raw_text", "")
-        snippet = text[:420] + ("…" if len(text) > 420 else "")
+        # Long abstracts start folded; the rest opens with a click, using plain HTML and no script
+        body = safe(text[:SNIPPET_CHARS])
+        if len(text) > SNIPPET_CHARS:
+            body += (
+                f'…<details style="margin-top:6px;"><summary style="cursor:pointer; color:#1a73e8;">Show the rest of the abstract</summary>'
+                f'<div style="margin-top:6px;">…{safe(text[SNIPPET_CHARS:])}</div></details>'
+            )
         # Show the reranker score when reranking ran, and the retrieval score always
         scores = f'Retrieval: {row.get("score", 0.0):.4f}'
         if "cross_score" in row:
@@ -82,7 +110,7 @@ def doc_cards(evidence: list, corpus: dict) -> str:
             f'&nbsp;&nbsp;<span style="color:#444; font-weight:600;">Doc {safe(doc_id)}</span>'
             f'&nbsp;&nbsp;<span style="color:#888; font-size:0.86em;">{scores}</span>'
             f'</div>'
-            f'<div style="color:#555; line-height:1.6; font-size:0.93em;">{safe(snippet)}</div>'
+            f'<div style="color:#555; line-height:1.6; font-size:0.93em;">{body}</div>'
             f'</div>'
         )
     return "\n".join(parts)
@@ -113,9 +141,10 @@ def build_demo(verifier):
         except Exception as exc:
             return f'<p style="color:#c62828; padding:12px;"><b>Pipeline error:</b> {safe(type(exc).__name__)}: {safe(str(exc))}</p>'
 
-    with gr.Blocks(theme=gr.themes.Soft(), css=CUSTOM_CSS, title="SciClaim Verifier") as demo:
+    with gr.Blocks(title="SciClaim Verifier") as demo:
         gr.Markdown(INTRO)
-        with gr.Row(equal_height=True):
+        gr.Markdown(setup_line(verifier.cfg))
+        with gr.Row(equal_height=False):
             claim_input = gr.Textbox(label="Scientific Claim", placeholder="e.g. Smoking causes lung cancer.", lines=3, scale=5, elem_id="claim_input")
             verify_btn = gr.Button("Verify Claim", variant="primary", scale=1, elem_id="verify_btn")
         gr.Examples(examples=EXAMPLE_CLAIMS, inputs=claim_input, label="Example claims (click to load)")
@@ -128,6 +157,9 @@ def build_demo(verifier):
 
 # Start the web server; 0.0.0.0 makes it reachable through a forwarded port on a rented machine
 def launch(verifier, port: int = 7860) -> None:
+    import gradio as gr
+
     demo = build_demo(verifier)
     demo.queue()
-    demo.launch(server_name="0.0.0.0", server_port=port, share=False)
+    # Gradio 6 takes the theme and the page styles here, not when the page is built
+    demo.launch(server_name="0.0.0.0", server_port=port, share=False, theme=gr.themes.Soft(), css=CUSTOM_CSS)

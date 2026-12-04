@@ -1,0 +1,15 @@
+# Verdicts from Qwen reading each abstract whole
+# One of three runs on the held-out (dev) claims that choose how evidence is shown to the verdict model.
+# The embedding model is the step 1 "select" model, which never saw the dev claims; train it with configs/train/dense_mpnet.toml.
+split = "dev"
+
+[retriever]
+type = "hybrid"
+dense_model = "models/mpnet-scifact-select"
+
+[generate]
+enabled = true
+model = "Qwen/Qwen2.5-3B-Instruct@aa8e72537993ba99e69dfaafa59ed015b17504d1"
+evidence = "full"
+# Longer than any abstract in the corpus (the longest is 10,128 characters), so nothing is cut
+evidence_chars = 100000

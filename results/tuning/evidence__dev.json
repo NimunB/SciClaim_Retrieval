@@ -1,0 +1,182 @@
+{
+  "split": "dev",
+  "n_queries": 162,
+  "rule": "the highest held-out accuracy wins, unless its paired test against span gives p >= 0.05, in which case span wins; ties for the highest are broken in the order span, cut_1000, uncut",
+  "rule_winner": "span",
+  "rule_reason": "uncut has the highest held-out accuracy, but its paired test against span gives p=0.2122 >= 0.05",
+  "runs": {
+    "cut_1000": {
+      "run": "verdict_full_1000__dev",
+      "accuracy": 0.5617283950617284,
+      "accuracy_ci": [
+        0.48148148148148145,
+        0.6358024691358025
+      ],
+      "per_class_counts": {
+        "SUPPORTS": {
+          "correct": 59,
+          "total": 74
+        },
+        "REFUTES": {
+          "correct": 6,
+          "total": 34
+        },
+        "NOT_ENOUGH_INFO": {
+          "correct": 26,
+          "total": 54
+        }
+      },
+      "confusion": {
+        "SUPPORTS": {
+          "SUPPORTS": 59,
+          "REFUTES": 2,
+          "NOT_ENOUGH_INFO": 13,
+          "UNKNOWN": 0
+        },
+        "REFUTES": {
+          "SUPPORTS": 15,
+          "REFUTES": 6,
+          "NOT_ENOUGH_INFO": 13,
+          "UNKNOWN": 0
+        },
+        "NOT_ENOUGH_INFO": {
+          "SUPPORTS": 23,
+          "REFUTES": 5,
+          "NOT_ENOUGH_INFO": 26,
+          "UNKNOWN": 0
+        }
+      },
+      "unparseable": 0,
+      "answers": {
+        "SUPPORTS": 97,
+        "REFUTES": 13,
+        "NOT_ENOUGH_INFO": 52,
+        "UNKNOWN": 0
+      }
+    },
+    "uncut": {
+      "run": "verdict_full_uncut__dev",
+      "accuracy": 0.6296296296296297,
+      "accuracy_ci": [
+        0.5555555555555556,
+        0.6975308641975309
+      ],
+      "per_class_counts": {
+        "SUPPORTS": {
+          "correct": 58,
+          "total": 74
+        },
+        "REFUTES": {
+          "correct": 18,
+          "total": 34
+        },
+        "NOT_ENOUGH_INFO": {
+          "correct": 26,
+          "total": 54
+        }
+      },
+      "confusion": {
+        "SUPPORTS": {
+          "SUPPORTS": 58,
+          "REFUTES": 6,
+          "NOT_ENOUGH_INFO": 10,
+          "UNKNOWN": 0
+        },
+        "REFUTES": {
+          "SUPPORTS": 12,
+          "REFUTES": 18,
+          "NOT_ENOUGH_INFO": 4,
+          "UNKNOWN": 0
+        },
+        "NOT_ENOUGH_INFO": {
+          "SUPPORTS": 24,
+          "REFUTES": 4,
+          "NOT_ENOUGH_INFO": 26,
+          "UNKNOWN": 0
+        }
+      },
+      "unparseable": 0,
+      "answers": {
+        "SUPPORTS": 94,
+        "REFUTES": 28,
+        "NOT_ENOUGH_INFO": 40,
+        "UNKNOWN": 0
+      }
+    },
+    "span": {
+      "run": "verdict_span__dev",
+      "accuracy": 0.5802469135802469,
+      "accuracy_ci": [
+        0.5,
+        0.6604938271604939
+      ],
+      "per_class_counts": {
+        "SUPPORTS": {
+          "correct": 57,
+          "total": 74
+        },
+        "REFUTES": {
+          "correct": 10,
+          "total": 34
+        },
+        "NOT_ENOUGH_INFO": {
+          "correct": 27,
+          "total": 54
+        }
+      },
+      "confusion": {
+        "SUPPORTS": {
+          "SUPPORTS": 57,
+          "REFUTES": 4,
+          "NOT_ENOUGH_INFO": 13,
+          "UNKNOWN": 0
+        },
+        "REFUTES": {
+          "SUPPORTS": 12,
+          "REFUTES": 10,
+          "NOT_ENOUGH_INFO": 12,
+          "UNKNOWN": 0
+        },
+        "NOT_ENOUGH_INFO": {
+          "SUPPORTS": 21,
+          "REFUTES": 6,
+          "NOT_ENOUGH_INFO": 27,
+          "UNKNOWN": 0
+        }
+      },
+      "unparseable": 0,
+      "answers": {
+        "SUPPORTS": 90,
+        "REFUTES": 20,
+        "NOT_ENOUGH_INFO": 52,
+        "UNKNOWN": 0
+      }
+    }
+  },
+  "paired": {
+    "uncut_minus_cut_1000": {
+      "difference": 0.06790123456790123,
+      "difference_ci": [
+        0.012345679012345678,
+        0.12345679012345678
+      ],
+      "p_value": 0.035096490350964904
+    },
+    "span_minus_cut_1000": {
+      "difference": 0.018518518518518517,
+      "difference_ci": [
+        -0.024691358024691357,
+        0.06790123456790123
+      ],
+      "p_value": 0.6296370362963704
+    },
+    "span_minus_uncut": {
+      "difference": -0.04938271604938271,
+      "difference_ci": [
+        -0.11728395061728394,
+        0.018518518518518517
+      ],
+      "p_value": 0.2121787821217878
+    }
+  }
+}

@@ -1,0 +1,13 @@
+# The default pipeline: hybrid search, no reranker, Qwen reading each abstract whole.
+# Whole abstracts had the highest accuracy on the held-out claims (configs/dev/) and were the only option reliably better than the 1000-character cut.
+
+[retriever]
+type = "hybrid"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"
+
+[generate]
+enabled = true
+model = "Qwen/Qwen2.5-3B-Instruct@aa8e72537993ba99e69dfaafa59ed015b17504d1"
+evidence = "full"
+# Longer than any abstract in the corpus (the longest is 10,128 characters), so nothing is cut
+evidence_chars = 100000

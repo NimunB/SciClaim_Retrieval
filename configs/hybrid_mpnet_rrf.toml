@@ -1,0 +1,6 @@
+# BM25 + MPNet, reciprocal rank fusion
+
+[retriever]
+type = "hybrid"
+dense_model = "sentence-transformers/all-mpnet-base-v2@e8c3b32edf5434bc2275fc9bab85f82640a19130"
+fusion = "rrf"

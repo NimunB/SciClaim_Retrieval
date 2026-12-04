@@ -1,0 +1,5 @@
+# Fine-tuned MPNet, dense retrieval only
+
+[retriever]
+type = "dense"
+dense_model = "nimunb/mpnet-scifact@73484dc24c49b9583bdc15c4158717565024214f"

@@ -1,0 +1,12 @@
+# Step 1: fine-tune on the fitting part of the training claims and pick the best epoch on the held-out part
+name = "bge-reranker-large-scifact-select"
+base_model = "BAAI/bge-reranker-large"
+output_dir = "models/bge-reranker-large-scifact-select"
+# Candidates come from the retriever trained without the held-out claims, so selection is honest
+dense_model = "models/mpnet-scifact-select"
+epochs = 2
+learning_rate = 1e-5
+batch_size = 2
+gradient_accumulation_steps = 4
+seed = 42
+use_all_train = false
