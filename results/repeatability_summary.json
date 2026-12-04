@@ -1,0 +1,57 @@
+{
+  "gen_qwen": {
+    "status": "compared",
+    "claims": 300,
+    "verdicts_changed": 0,
+    "answers_changed": 0,
+    "rankings_identical": true,
+    "metrics_identical": true,
+    "first_commit": "ce379f1dc874f0c2d951c48e11edbc6218d4776a",
+    "rerun_commit": "3c72c62559f935ef77b0f14e773aad48ad58fc94",
+    "gpu": "NVIDIA RTX PRO 4000 Blackwell"
+  },
+  "gen_qwen_no_rerank": {
+    "status": "compared",
+    "claims": 300,
+    "verdicts_changed": 0,
+    "answers_changed": 0,
+    "rankings_identical": true,
+    "metrics_identical": true,
+    "first_commit": "ce379f1dc874f0c2d951c48e11edbc6218d4776a",
+    "rerun_commit": "3c72c62559f935ef77b0f14e773aad48ad58fc94",
+    "gpu": "NVIDIA RTX PRO 4000 Blackwell"
+  },
+  "gen_llama": {
+    "status": "compared",
+    "claims": 300,
+    "verdicts_changed": 0,
+    "answers_changed": 0,
+    "rankings_identical": true,
+    "metrics_identical": true,
+    "first_commit": "ce379f1dc874f0c2d951c48e11edbc6218d4776a",
+    "rerun_commit": "3c72c62559f935ef77b0f14e773aad48ad58fc94",
+    "gpu": "NVIDIA RTX PRO 4000 Blackwell"
+  },
+  "gen_qwen_span": {
+    "status": "compared",
+    "claims": 300,
+    "verdicts_changed": 0,
+    "answers_changed": 0,
+    "rankings_identical": true,
+    "metrics_identical": true,
+    "first_commit": "ce379f1dc874f0c2d951c48e11edbc6218d4776a",
+    "rerun_commit": "3c72c62559f935ef77b0f14e773aad48ad58fc94",
+    "gpu": "NVIDIA RTX PRO 4000 Blackwell"
+  },
+  "gen_llama_span": {
+    "status": "compared",
+    "claims": 300,
+    "verdicts_changed": 0,
+    "answers_changed": 0,
+    "rankings_identical": true,
+    "metrics_identical": true,
+    "first_commit": "26e26322ccc7bfe6f52f0ab2e4e35e94261b731b",
+    "rerun_commit": "3c72c62559f935ef77b0f14e773aad48ad58fc94",
+    "gpu": "NVIDIA RTX PRO 4000 Blackwell"
+  }
+}

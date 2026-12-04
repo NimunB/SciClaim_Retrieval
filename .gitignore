@@ -213,6 +213,9 @@ __marimo__/
 # Downloaded data and built indexes are rebuilt by the code, never committed
 data/
 
+# Repeat runs made by scripts/check_repeatability.py; only its summary file is committed
+results/repeatability/
+
 # Local per-phase progress notes
 phase_logs/
 
