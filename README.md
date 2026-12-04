@@ -271,8 +271,4 @@ All runs use the 300 SciFact test claims. Each row is generated from `results/ru
 
 </details>
 
-## Credits
-
-This started as a group project for an information retrieval course. The benchmark of embedding models and the first fine-tuning recipes come from that coursework and my teammates' work on it. I then rebuilt the project as this package: the evaluation harness with saved runs, retrained and published models, the held-out methodology, the verdict analysis, the tests and the demo.
-
 The data is the [SciFact](https://github.com/allenai/scifact) dataset (Wadden et al., 2020) in its [BEIR](https://github.com/beir-cellar/beir) form.
