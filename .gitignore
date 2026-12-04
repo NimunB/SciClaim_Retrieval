@@ -211,7 +211,11 @@ __marimo__/
 **/.DS_Store
 
 # Downloaded data and built indexes are rebuilt by the code, never committed
-data/
+data/*
+# The saved query rewrites are the exception: they make the rewriting runs reproduce exactly without rerunning the rewriting models
+!data/cache/
+data/cache/*
+!data/cache/rewrites/
 
 # Repeat runs made by scripts/check_repeatability.py; only its summary file is committed
 results/repeatability/
