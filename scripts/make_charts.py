@@ -351,8 +351,15 @@ def chart_confusion(plt, panels: list, n: int, out: Path) -> None:
 
     # One hue from light to dark: darker means a larger share
     cmap = LinearSegmentedColormap.from_list("blues", ["#f2f7fd", BLUE, "#0f3d75"])
-    fig, axes = plt.subplots(1, len(panels), figsize=(4.6 * len(panels), 3.6), squeeze=False)
-    for ax, panel in zip(axes[0], panels):
+    # At most three grids per row, so the cells stay readable at page width
+    cols = min(3, len(panels))
+    rows = -(-len(panels) // cols)
+    fig, axes = plt.subplots(rows, cols, figsize=(4.6 * cols, 3.6 * rows), squeeze=False)
+    flat = [ax for row in axes for ax in row]
+    # Grid positions left over in the last row stay blank
+    for ax in flat[len(panels):]:
+        ax.axis("off")
+    for ax, panel in zip(flat, panels):
         shares = [[c / max(1, sum(row)) for c in row] for row in panel["rows"]]
         ax.imshow(shares, cmap=cmap, vmin=0, vmax=1, aspect="auto")
         for i, row in enumerate(panel["rows"]):
@@ -368,9 +375,10 @@ def chart_confusion(plt, panels: list, n: int, out: Path) -> None:
         ax.tick_params(length=0, colors=TEXT)
         for side in ax.spines.values():
             side.set_visible(False)
-    axes[0][0].set_ylabel("True label", fontsize=9, color=MUTED)
+    for row in axes:
+        row[0].set_ylabel("True label", fontsize=9, color=MUTED)
     fig.suptitle(f"What the model answered, by true label ({n} test claims)", x=0.01, ha="left", fontsize=13, fontweight="bold", color=TEXT)
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.25 / fig.get_figheight()))
     fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
