@@ -14,10 +14,11 @@ jobs:
         with:
           python-version: "3.12"
       # The unit tests cover the pure logic, so they need only the test runner and the metrics tool
+      # Tests that need Java, the SciFact download or the models skip themselves here and say why
       - name: Install test dependencies
         run: pip install pytest pytrec-eval-terrier
       - name: Run unit tests
-        run: PYTHONPATH=. pytest -q
+        run: PYTHONPATH=. pytest -q -rs
       # Fails if the README results table differs from the saved runs (skipped until the README has the markers)
       - name: Check README results table
         run: |

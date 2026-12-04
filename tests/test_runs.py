@@ -33,7 +33,7 @@ class StubVerifier:
 
 
 # The data files are not in the repo, so these tests run only where SciFact has been downloaded
-needs_data = pytest.mark.skipif(not config.QUERIES_PATH.exists(), reason="SciFact not downloaded")
+needs_data = pytest.mark.skipif(not config.QUERIES_PATH.exists(), reason="SciFact not downloaded; run `sciclaim data` first")
 
 
 @needs_data
