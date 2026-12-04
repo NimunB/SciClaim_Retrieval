@@ -55,6 +55,9 @@ def build_table(runs: list) -> str:
         "|---|---|---|---|---|---|",
     ]
     for r in runs:
+        # A verdict run reuses the search of a retrieval run already listed, so it appears only in the verdict table
+        if "verdict" in r:
+            continue
         k = r["ranking"]
         lines.append(f"| `{r['name']}` | {cell(k['nDCG@10'])} | {k['nDCG@3']['mean']:.3f} | {k['Recall@10']['mean']:.3f} | {k['Recall@20']['mean']:.3f} | {k['MRR']['mean']:.3f} |")
     verdict_runs = [r for r in runs if "verdict" in r]
