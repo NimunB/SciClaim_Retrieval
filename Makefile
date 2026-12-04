@@ -40,5 +40,5 @@ table: ## rebuild the README results table from results/runs/
 charts: ## redraw the result charts from results/runs/
 	uv run python scripts/make_charts.py
 
-test: ## run the unit tests
+test: ## run the tests (the end-to-end one takes a few minutes on a CPU)
 	uv run pytest -q
