@@ -81,7 +81,7 @@ VERDICT_RUNS = [
     ("gen_qwen_span", "Qwen + extracted evidence"),
     ("gen_llama", "Llama"),
     ("gen_llama_span", "Llama + extracted evidence"),
-    ("gen_default", "Default: Qwen + extracted evidence, no reranker"),
+    ("gen_default", "Default: Qwen, whole abstracts, no reranker"),
 ]
 VERDICT_CLASSES = [("Overall", None), ("Supports", "SUPPORTS"), ("Refutes", "REFUTES"), ("Not enough info", "NOT_ENOUGH_INFO")]
 
