@@ -42,6 +42,9 @@ REWRITE_CACHE_DIR = DATA_DIR / "cache" / "rewrites"
 # Locally trained models before they are uploaded
 MODELS_DIR = REPO_ROOT / "models"
 
+# The setup `sciclaim verify` and `sciclaim demo` use when no config file is named
+DEFAULT_PIPELINE_CONFIG = REPO_ROOT / "configs" / "gen_default.toml"
+
 # Default models; each can be swapped with an environment variable
 DENSE_MODEL_NAME = os.getenv("DENSE_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2")
 RERANKER_MODEL_NAME = os.getenv("RERANKER_MODEL_NAME", "cross-encoder/ms-marco-MiniLM-L-6-v2")

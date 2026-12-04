@@ -5,32 +5,46 @@ from pathlib import Path
 from sciclaim import config
 
 
-# Options shared by every command that runs the pipeline
+# Options shared by every command that runs the pipeline; None means the option was not given
 def add_pipeline_options(parser) -> None:
     parser.add_argument("--config", help="experiment config file; when given, the options below are ignored")
-    parser.add_argument("--retriever", choices=["bm25", "dense", "hybrid"], default="hybrid")
-    parser.add_argument("--dense-model", default=config.DENSE_MODEL_NAME)
-    parser.add_argument("--fusion", choices=["weighted", "rrf"], default="weighted")
-    parser.add_argument("--alpha", type=float, default=0.5, help="BM25 weight in weighted fusion")
-    parser.add_argument("--k", type=int, default=20, help="documents retrieved per claim")
+    parser.add_argument("--retriever", choices=["bm25", "dense", "hybrid"])
+    parser.add_argument("--dense-model")
+    parser.add_argument("--fusion", choices=["weighted", "rrf"])
+    parser.add_argument("--alpha", type=float, help="BM25 weight in weighted fusion")
+    parser.add_argument("--k", type=int, help="documents retrieved per claim")
     parser.add_argument("--rewrite", action="store_true", help="rewrite the claim into search queries first")
     parser.add_argument("--rerank", action="store_true", help="rerank with the cross-encoder")
-    parser.add_argument("--reranker-model", default=config.RERANKER_MODEL_NAME)
+    parser.add_argument("--reranker-model")
+
+
+# Only the options that were actually typed, laid out like a config file
+def options_given(args) -> dict:
+    retriever = {"type": args.retriever, "dense_model": args.dense_model, "fusion": args.fusion, "alpha": args.alpha, "k": args.k}
+    cfg = {"retriever": {key: value for key, value in retriever.items() if value is not None}, "rewrite": {}, "rerank": {}}
+    if args.rewrite:
+        cfg["rewrite"]["enabled"] = True
+    if args.rerank:
+        cfg["rerank"]["enabled"] = True
+    if args.reranker_model is not None:
+        cfg["rerank"]["model"] = args.reranker_model
+    return cfg
 
 
 # Turn command-line options into an experiment config
-def config_from_args(args, generate: bool) -> dict:
+def config_from_args(args, generate: bool, base_config=None) -> dict:
     from sciclaim.runs import load_config
 
     if args.config:
         cfg = load_config(args.config)
+    elif base_config:
+        # Verify and the demo start from the default setup; any option typed changes just that setting
+        cfg = load_config(base_config)
+        for section, values in options_given(args).items():
+            cfg[section].update(values)
     else:
-        cfg = {
-            "retriever": {"type": args.retriever, "dense_model": args.dense_model, "fusion": args.fusion, "alpha": args.alpha, "k": args.k},
-            "rewrite": {"enabled": args.rewrite},
-            "rerank": {"enabled": args.rerank, "model": args.reranker_model},
-            "generate": {"enabled": False},
-        }
+        # Experiments start from the built-in defaults, so a saved run never depends on another config file
+        cfg = {**options_given(args), "generate": {"enabled": False}}
     # Commands that must produce a verdict switch generation on regardless of the config
     if generate:
         cfg.setdefault("generate", {})["enabled"] = True
@@ -137,7 +151,7 @@ def cmd_train(args) -> None:
 
 # sciclaim verify: check one claim and print the verdict with its evidence
 def cmd_verify(args) -> None:
-    verifier = build_verifier(config_from_args(args, generate=True))
+    verifier = build_verifier(config_from_args(args, generate=True, base_config=config.DEFAULT_PIPELINE_CONFIG))
     out = verifier.verify(args.claim)
     print(f"\nClaim: {out['claim']}")
     print(f"Verdict: {out['verdict']}")
@@ -152,10 +166,11 @@ def cmd_verify(args) -> None:
 def cmd_demo(args) -> None:
     from sciclaim.demo import launch
 
-    launch(build_verifier(config_from_args(args, generate=True)), port=args.port)
+    launch(build_verifier(config_from_args(args, generate=True, base_config=config.DEFAULT_PIPELINE_CONFIG)), port=args.port)
 
 
-def main() -> None:
+# Every command and its options
+def build_parser():
     parser = argparse.ArgumentParser(prog="sciclaim", description="Verify scientific claims against the SciFact corpus.")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -201,7 +216,11 @@ def main() -> None:
     p_demo.add_argument("--port", type=int, default=7860)
     p_demo.set_defaults(func=cmd_demo)
 
-    args = parser.parse_args()
+    return parser
+
+
+def main() -> None:
+    args = build_parser().parse_args()
     args.func(args)
 
 
