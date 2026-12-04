@@ -48,7 +48,8 @@ def chat(tokenizer, model, messages: list, max_new_tokens: int, enable_thinking=
         prompt = tokenizer.apply_chat_template(messages, **template_kwargs)
 
     # The chat template has already added any special tokens, so the tokenizer must not add them again
-    inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048, add_special_tokens=False).to(model.device)
+    # The cap is far above any prompt this project builds; cutting a prompt would remove its instructions and answer marker
+    inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=8192, add_special_tokens=False).to(model.device)
     generate_kwargs = {
         "max_new_tokens": max_new_tokens,
         "pad_token_id": tokenizer.pad_token_id,
