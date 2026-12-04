@@ -46,3 +46,14 @@ def test_split_revision():
     assert split_revision("org/model@abc123") == ("org/model", "abc123")
     assert split_revision("org/model") == ("org/model", None)
     assert split_revision("models/local-model") == ("models/local-model", None)
+
+
+# Configs under configs/dev/ are for choosing settings, so they must run on the held-out claims and never on the test set
+@pytest.mark.parametrize("path", sorted((CONFIG_DIR / "dev").glob("*.toml")), ids=lambda p: p.stem)
+def test_dev_config_uses_dev_split(path):
+    from sciclaim.runs import run_name
+
+    cfg = load_config(path)
+    assert cfg["split"] == "dev"
+    # The run folder is marked, so a dev run can never overwrite a test run
+    assert run_name(cfg) == f"{path.stem}__dev"
