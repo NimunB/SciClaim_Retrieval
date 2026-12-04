@@ -10,8 +10,8 @@ TUNING_DIR = REPO_ROOT / "results" / "tuning"
 CHARTS_DIR = REPO_ROOT / "results" / "charts"
 
 # Series colours in a fixed order that stays distinguishable for colour-blind readers
-BLUE, ORANGE, AQUA, YELLOW, MAGENTA = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"
-SERIES_COLOURS = [BLUE, ORANGE, AQUA, YELLOW, MAGENTA]
+BLUE, ORANGE, AQUA, YELLOW, MAGENTA, VIOLET = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#7b61c9"
+SERIES_COLOURS = [BLUE, ORANGE, AQUA, YELLOW, MAGENTA, VIOLET]
 TEXT, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 
 # Chart 1: one bar per retrieval method, coloured by family
@@ -81,6 +81,7 @@ VERDICT_RUNS = [
     ("gen_qwen_span", "Qwen + extracted evidence"),
     ("gen_llama", "Llama"),
     ("gen_llama_span", "Llama + extracted evidence"),
+    ("gen_default", "Default: Qwen + extracted evidence, no reranker"),
 ]
 VERDICT_CLASSES = [("Overall", None), ("Supports", "SUPPORTS"), ("Refutes", "REFUTES"), ("Not enough info", "NOT_ENOUGH_INFO")]
 
